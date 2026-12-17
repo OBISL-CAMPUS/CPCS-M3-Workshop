@@ -1,0 +1,1693 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OBISL Campus | CPCS-M03 Practical Workshop Lab</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Sinhala:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <script>
+    if (window.tailwind) { window.tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', '"Noto Sans Sinhala"', 'sans-serif'],
+            sinhala: ['"Noto Sans Sinhala"', '"Plus Jakarta Sans"', 'sans-serif'],
+          }
+        }
+      }
+    }; }
+  </script>
+  <style>
+    body {
+      font-family: 'Plus Jakarta Sans', 'Noto Sans Sinhala', sans-serif;
+      background-color: #020617;
+      color: #f8fafc;
+      overflow-x: hidden;
+    }
+    .lang-si {
+      font-family: 'Noto Sans Sinhala', 'Plus Jakarta Sans', sans-serif;
+      line-height: 1.48 !important;
+    }
+    .lang-si p, .lang-si li, .lang-si span, .lang-si button, .lang-si div {
+      line-height: 1.48;
+    }
+    @keyframes pulseGlow {
+      0%, 100% { opacity: 0.65; }
+      50% { opacity: 1; }
+    }
+    @keyframes flowDash {
+      to { stroke-dashoffset: -24; }
+    }
+    .animate-flow {
+      stroke-dasharray: 6 6;
+      animation: flowDash 1.1s linear infinite;
+    }
+    .animate-pulse-slow {
+      animation: pulseGlow 2.4s ease-in-out infinite;
+    }
+    input[type="range"] {
+      accent-color: #10b981;
+    }
+    @media print {
+      body {
+        background: #ffffff !important;
+        color: #0f172a !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+      .print-card {
+        background: #ffffff !important;
+        border: 1px solid #cbd5e1 !important;
+        color: #0f172a !important;
+        box-shadow: none !important;
+      }
+      .print-text-dark {
+        color: #0f172a !important;
+      }
+    }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 antialiased selection:bg-emerald-500/30 selection:text-emerald-200">
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect, useMemo } = React;
+
+    const STORAGE_KEY = 'obisl_cpcs_m03_workshop_v1';
+
+    const DEFAULT_STATE = {
+      lang: 'en',
+      activeTab: 'map',
+      briefExpanded: true,
+      selectedNode: 'problem',
+      exploredNodes: ['problem'],
+      simStep: 0,
+      simChoices: {},
+      triLensSliders: {
+        contingencyAlignment: 35,
+        cognitiveSelfEfficacy: 42,
+        sdtAutonomy: 30,
+        sdtRelatedness: 38,
+        extrinsicControl: 78
+      },
+      biasSliders: {
+        confirmationBias: 72,
+        anchoringBias: 65,
+        sunkCostRisk: 60,
+        preMortemRigor: 25
+      },
+      workflowMode: 'legacy',
+      aiTaskIdx: 0,
+      aiParams: {
+        tone: 'balanced',
+        riskFocus: 'bias',
+        contextDepth: 'srilanka'
+      },
+      aiGenerated: false,
+      aiChecklist: {
+        confidentiality: false,
+        overjustification: false,
+        localContext: false,
+        hallucinationCheck: false
+      },
+      challengeAnswers: {},
+      challengeRevealed: {}
+    };
+
+    const CONTENT = {
+      en: {
+        headerBadge: 'OBISL CAMPUS | PRACTICAL LAB',
+        moduleTitle: 'CPCS-M03: Psychological Theories for Business Industry',
+        printBtn: 'Print Brief',
+        resetBtn: 'Reset Lab Progress',
+        resetDone: 'Lab progress reset to initial baseline.',
+        caseBarTitle: 'Connected Live Case: ApexNova Logistics × SwiftRoute Digital (Colombo)',
+        caseBarToggleShow: 'Show Mission Brief',
+        caseBarToggleHide: 'Minimize Brief',
+        caseCompanyLabel: 'Organization & Role',
+        caseCompanyVal: 'CEO Nimal Perera’s Business Psychology & HR Advisory Team (2,800 Legacy Freight Staff + 220 AI Engineers)',
+        caseProblemLabel: 'Core Real-Life Problem',
+        caseProblemVal: 'Post-merger deadlock: Cross-selling stalled at 4%, 27% senior AI engineer attrition, 8:00 AM biometric/clawback clash vs. autonomy, and catastrophic AI appraisals.',
+        caseMissionLabel: '90-Day KPI Target',
+        caseMissionVal: 'Hit +18% combined revenue, lift cross-selling >20%, cut engineer attrition <10% before Q3 Board Review.',
+        tabs: [
+          { id: 'map', short: '1. Theory Map', full: '1. Case & Theory Map' },
+          { id: 'sim', short: '2. Decision Sim', full: '2. Live Decision Simulator' },
+          { id: 'calc', short: '3. Diagnostic Lab', full: '3. Diagnostic Calculator' },
+          { id: 'flow', short: '4. Digital Flow', full: '4. Legacy vs. Digitalized' },
+          { id: 'ai', short: '5. AI Sandbox', full: '5. AI Workplace Lab' },
+          { id: 'exec', short: '6. Executive Check', full: '6. Readiness & Tracker' }
+        ],
+        tab1: {
+          title: 'Tri-Lens Connected Architecture: From Deadlock to Impact',
+          subtitle: 'Click any node in the 2D/3D system blueprint below to inspect the psychological mechanism, common leadership mistake, and practical rule of thumb.',
+          nodes: {
+            problem: {
+              badge: 'REAL-LIFE PROBLEM',
+              title: 'ApexNova–SwiftRoute Post-Merger Deadlock',
+              metric: '4% Cross-Sell | 27% Attrition',
+              mechanism: 'Two incompatible psychological ecosystems collided: ApexNova’s rigid Behavioural Command-and-Control (8:00 AM biometrics, commission clawbacks) vs. SwiftRoute’s Humanistic Autonomy.',
+              mistake: 'Treating resistance as attitude failure (Fundamental Attribution Error) instead of diagnosing structural contingencies and cognitive threat appraisals.',
+              rule: 'Never jump to a single-lens fix. Route every organizational symptom through Behavioural, Cognitive, and Humanistic filters simultaneously.'
+            },
+            behavioural: {
+              badge: 'LENS 1: BEHAVIOURAL',
+              title: 'Operant Conditioning & Reinforcement Schedules',
+              metric: 'Skinner & Bandura',
+              mechanism: 'Legacy commission clawbacks punish long SaaS sales cycles, while Variable-Ratio recognition sustains high effort without the Fixed-Interval "Scallop Effect". Social Learning means leaders’ actions override corporate values.',
+              mistake: 'Imposing universal biometric rules and short-term clawbacks on R&D engineers, or rewarding siloed volume over joint collaboration.',
+              rule: 'Remove structural penalties blocking desired behavior first; pair fair base pay with transparent joint cross-sell incentives.'
+            },
+            cognitive: {
+              badge: 'LENS 2: COGNITIVE',
+              title: 'ABC Model, Dual-Process & Self-Efficacy',
+              metric: 'Ellis, Kahneman & Bandura',
+              mechanism: 'Sales veterans hold Catastrophic Appraisals ("AI will replace our client relationships") and low tech Self-Efficacy. Founders fall into Confirmation Bias and System-1 stereotypes ("change-resistant dinosaurs").',
+              mistake: 'Expecting rational spreadsheets to overcome System-1 threat appraisals or ignoring Sunk Cost and Anchoring biases in board reviews.',
+              rule: 'Separate Activating Events from catastrophic Beliefs (ABC), build Self-Efficacy via paired mastery, and mandate Pre-mortem debiasing.'
+            },
+            humanistic: {
+              badge: 'LENS 3: HUMANISTIC',
+              title: 'SDT, Rogers’s Core Conditions & Maslow',
+              metric: 'Deci, Ryan & Rogers',
+              mechanism: 'SwiftRoute engineers thrive on SDT’s Autonomy, Competence, and Relatedness. Punitive audits trigger the Overjustification Effect and collapse Psychological Safety in joint meetings.',
+              mistake: 'Weaponizing HR counseling data for downsizing, or forcing uniform rules that crush intrinsic engineering pride.',
+              rule: 'Protect strict counseling confidentiality, establish Psychological Safety Charters, and preserve Structural Ambidexterity.'
+            },
+            digital: {
+              badge: 'DIGITAL & AI LEVER',
+              title: 'AI Augmentation & Outcome Telemetry',
+              metric: 'Structural Ambidexterity',
+              mechanism: 'Replace punitive 8:00 AM surveillance with outcome-based Sprint/Deal telemetry, AI-assisted client-pitch simulators for veterans, and anonymous Pre-mortem risk-scoring boards.',
+              mistake: 'Deploying AI monitoring as "Dark Nudges" or micromanagement, which deepens cognitive threat appraisals.',
+              rule: 'Use AI to amplify human Competence and debias System-1 decisions—never as a punitive digital whip.'
+            },
+            impact: {
+              badge: 'MEASURABLE IMPACT',
+              title: '90-Day Q3 Board Turnaround',
+              metric: '+18% Revenue Target',
+              mechanism: 'Tri-Lens Calibration aligns incentives (Behavioural), builds shared digital confidence (Cognitive), and restores psychological safety (Humanistic) across both units.',
+              mistake: 'Expecting instant culture harmony in 14 days without sustaining reinforcement and modeling.',
+              rule: 'Track leading behavioral & safety indicators weekly alongside lagging revenue and retention KPIs.'
+            }
+          },
+          labels: {
+            mechanism: 'Key Psychological Mechanism',
+            mistake: 'Common Leadership Mistake',
+            rule: 'Practical Rule of Thumb',
+            explored: 'Blueprint Nodes Explored'
+          }
+        },
+        tab2: {
+          title: 'Live 90-Day Turnaround Decision Simulator',
+          subtitle: 'Guide CEO Nimal Perera through 3 progressive phases of the ApexNova–SwiftRoute merger. Every decision shifts live organizational KPIs.',
+          kpis: {
+            crossSell: 'Cross-Selling Rate',
+            retention: 'AI Engineer Retention',
+            safety: 'Psychological Safety',
+            revenue: 'Q3 Revenue Trajectory'
+          },
+          stages: [
+            {
+              phase: 'Phase 1 (Days 1–30): Immediate Contingency & Structural Triage',
+              prompt: 'Cross-selling is stuck at 4% and 27% of SwiftRoute senior engineers have resigned. Legacy managers demand stricter 8:00 AM biometric enforcement for engineers. What is your first move?',
+              options: [
+                {
+                  id: 'a',
+                  label: 'Enforce uniform 8:00 AM biometrics & daily ticket quotas across SwiftRoute to restore discipline.',
+                  delta: { crossSell: -2, retention: -14, safety: -18, revenue: -4 },
+                  verdict: 'Critical Backfire (Overjustification & Threat Appraisal)',
+                  feedback: 'Imposing Behavioural Command-and-Control on knowledge workers triggers Deci & Ryan’s Overjustification Effect and destroys SDT Autonomy, accelerating senior engineer attrition.'
+                },
+                {
+                  id: 'b',
+                  label: 'Adopt Structural Ambidexterity: keep freight operational rhythms, exempt R&D from biometrics, scrap commission clawbacks, and launch joint cross-sell bonuses.',
+                  delta: { crossSell: +9, retention: +12, safety: +14, revenue: +8 },
+                  verdict: 'Optimal Tri-Lens Calibration',
+                  feedback: 'Removing punitive clawbacks eliminates the structural penalty blocking SaaS sales, while preserving SwiftRoute’s SDT Autonomy stabilizes senior engineering retention.'
+                },
+                {
+                  id: 'c',
+                  label: 'Host a 2-day Humanistic sensitivity retreat without changing commission formulas or biometric rules.',
+                  delta: { crossSell: +1, retention: +3, safety: +5, revenue: +1 },
+                  verdict: 'Incomplete Single-Lens Fix',
+                  feedback: 'Rogers-style dialogue helps slightly, but legacy account managers still cannot rationally sell longer-cycle SaaS deals while penalized by short-term commission clawbacks.'
+                }
+              ]
+            },
+            {
+              phase: 'Phase 2 (Days 31–60): Cognitive Debiasing & Self-Efficacy Building',
+              prompt: 'Incentives are aligned, yet legacy sales veterans still avoid pitching SwiftRoute’s AI routing tools ("AI will replace our client relationships"), and founders dismiss them as "dinosaurs".',
+              options: [
+                {
+                  id: 'a',
+                  label: 'Mandate a classroom lecture on AI technical architecture and threaten PIPs for zero digital sales.',
+                  delta: { crossSell: +2, retention: -2, safety: -12, revenue: +1 },
+                  verdict: 'Raises Cognitive Threat Appraisals',
+                  feedback: 'Threatening sanctions activates Ellis’s catastrophic Beliefs ("I am obsolete") and lowers Bandura’s Self-Efficacy, causing defensive avoidance.'
+                },
+                {
+                  id: 'b',
+                  label: 'Launch Paired Legacy–Tech Client Shadow Teams + Ellis ABC reframing coaching & Pre-mortem board reviews.',
+                  delta: { crossSell: +10, retention: +6, safety: +15, revenue: +7 },
+                  verdict: 'High-Impact Cognitive + Relatedness Synergy',
+                  feedback: 'Paired pitches build Bandura’s Self-Efficacy through vicarious & mastery experiences while fostering SDT Relatedness, dismantling stereotypes on both sides.'
+                },
+                {
+                  id: 'c',
+                  label: 'Hire an external SaaS sales team and keep legacy freight managers strictly on traditional cargo.',
+                  delta: { crossSell: +3, retention: -4, safety: -5, revenue: +2 },
+                  verdict: 'Misses Synergistic Cross-Sell Value',
+                  feedback: 'Siloing teams avoids conflict short-term but forfeits the warm client relationships that justify the 18% merger revenue thesis.'
+                }
+              ]
+            },
+            {
+              phase: 'Phase 3 (Days 61–90): Sustaining Ethics, Safety & Q3 Governance',
+              prompt: 'Cross-selling is climbing, but an executive asks to use confidential HR workplace counseling notes to identify "low-resilience" managers for Q3 downsizing.',
+              options: [
+                {
+                  id: 'a',
+                  label: 'Share anonymized-but-identifiable counseling themes with the executive committee to speed up restructuring.',
+                  delta: { crossSell: -6, retention: -11, safety: -25, revenue: -5 },
+                  verdict: 'Severe Ethical & Psychological Safety Breach',
+                  feedback: 'Weaponizing counseling data destroys Rogers’s Unconditional Positive Regard and trust—mirroring the factory counselor suspicion in Module 3.'
+                },
+                {
+                  id: 'b',
+                  label: 'Enforce strict Psychological Safety & Counseling Confidentiality Charters; use Variable-Ratio peer recognition and Pre-mortem capital gates.',
+                  delta: { crossSell: +6, retention: +5, safety: +12, revenue: +6 },
+                  verdict: 'Sustainable High-Performance Governance',
+                  feedback: 'Protecting role boundaries preserves trust, while Variable-Ratio milestone recognition and Pre-mortem gates lock in System-2 rigor without burnout.'
+                },
+                {
+                  id: 'c',
+                  label: 'Replace all feedback channels with an automated annual fixed-interval bonus review.',
+                  delta: { crossSell: -2, retention: -3, safety: -4, revenue: -1 },
+                  verdict: 'Triggers the Scallop Effect',
+                  feedback: 'Fixed-interval annual reviews cause effort to spike only before deadlines and drop sharply afterward, weakening continuous adaptation.'
+                }
+              ]
+            }
+          ],
+          restartSim: 'Restart 90-Day Simulation',
+          phaseComplete: '90-Day Turnaround Complete'
+        },
+        tab3: {
+          title: 'Diagnostic & Strategy Calculators',
+          subtitle: 'Tune organizational parameters grounded in Module 3 frameworks to diagnose systemic risks and generate tailored Tri-Lens interventions.',
+          calc1Title: 'Calculator 1: Tri-Lens Health & Overjustification Index',
+          calc2Title: 'Calculator 2: System-1 Cognitive Bias & Debiasing Auditor',
+          sliders1: {
+            contingencyAlignment: 'Behavioural Contingency & KPI Alignment',
+            cognitiveSelfEfficacy: 'Digital & Task Self-Efficacy (Bandura)',
+            sdtAutonomy: 'SDT Autonomy & Ownership (Deci & Ryan)',
+            sdtRelatedness: 'SDT Relatedness & Psychological Safety',
+            extrinsicControl: 'Punitive Control & Micromanagement Pressure'
+          },
+          sliders2: {
+            confirmationBias: 'Confirmation Bias (Filtering Dissenting Data)',
+            anchoringBias: 'Anchoring on Legacy Forecasts / Initial Prices',
+            sunkCostRisk: 'Sunk Cost Escalation on Failing Initiatives',
+            preMortemRigor: 'Pre-Mortem & Red-Teaming Protocol Rigor'
+          },
+          statusHealthy: 'OPTIMAL RESILIENCE ZONE',
+          statusWarning: 'MODERATE FRICTION / DRIFT',
+          statusCritical: 'CRITICAL INTERVENTION REQUIRED',
+          actionTitle: 'Tailored Management & Counseling Prescription'
+        },
+        tab4: {
+          title: 'Legacy vs. Digitalized System Visualizer',
+          subtitle: 'Toggle between ApexNova’s manual command-and-control workflow and a Tri-Lens Digitalized architecture to inspect bottleneck removal.',
+          legacyBtn: 'Manual / Legacy Workflow',
+          digitalBtn: 'Theory + Digitalized Workflow',
+          metrics: {
+            legacy: { cycle: '18.5 Days', rework: '31%', safety: '38 / 100', crossSell: '4%' },
+            digital: { cycle: '4.2 Days', rework: '9%', safety: '84 / 100', crossSell: '23%' }
+          },
+          metricLabels: {
+            cycle: 'Deal-to-Tech Handoff Cycle',
+            rework: 'Cognitive Friction & Rework',
+            safety: 'Psychological Safety Index',
+            crossSell: 'Cross-Selling Conversion'
+          },
+          nodesLegacy: [
+            { step: '01', title: '8:00 AM Biometric Gate', desc: 'Uniform attendance policing triggers R&D threat appraisals & attrition.', tag: 'Punishment / Control' },
+            { step: '02', title: 'Siloed Spreadsheet CRM', desc: 'Freight managers hide client leads; clawbacks penalize SaaS delays.', tag: 'Misaligned KPI' },
+            { step: '03', title: 'System-1 Boardroom Pitch', desc: 'Legacy directors dominate; engineers stay silent; confirmation bias rules.', tag: 'Zero Safety' },
+            { step: '04', title: 'Annual Fixed-Interval Bonus', desc: 'Creates Scallop Effect effort spikes and chronic post-review slumps.', tag: 'Scallop Effect' }
+          ],
+          nodesDigital: [
+            { step: '01', title: 'Outcome Telemetry & Ambidexterity', desc: 'R&D judged on Sprint outcomes; freight keeps operational SLA rhythm.', tag: 'SDT Autonomy' },
+            { step: '02', title: 'Shared Joint-Credit Digital CRM', desc: 'Transparent dual-attribution removes clawbacks & rewards cross-selling.', tag: 'Positive Reinforcement' },
+            { step: '03', title: 'AI Pitch Simulator + Pre-Mortem', desc: 'Safe sandbox builds veteran tech Self-Efficacy & catches blind spots.', tag: 'System-2 Debiasing' },
+            { step: '04', title: 'Variable-Ratio Milestone Recognition', desc: 'Peer-nominated micro-wins + confidential Rogers-aligned wellness desk.', tag: 'High Relatedness' }
+          ]
+        },
+        tab5: {
+          title: 'Real-World AI Workplace Augmentation Lab',
+          subtitle: 'Compare how AI transforms Business Psychology & HR execution, then run a live AI prompt simulation and complete the Human Critical Audit.',
+          beforeTitle: 'Before AI & Digitalization (Manual Legacy)',
+          afterTitle: 'After AI + Tri-Lens Augmentation',
+          beforePoints: [
+            'HRBP manually reads 400+ exit interviews after attrition already hits 27%.',
+            'Sales veterans avoid AI routing tools due to catastrophic threat beliefs.',
+            'Boardrooms rely on optimistic System-1 forecasts anchored to historical budgets.',
+            'Managers deliver ad-hoc feedback that triggers defensive burnout.'
+          ],
+          afterPoints: [
+            'AI sentiment clustering flags early burnout & safety drops while preserving anonymity.',
+            'AI client-pitch roleplay builds veteran Self-Efficacy in a zero-judgment sandbox.',
+            'AI Pre-mortem generator surfaces base-rate risks to interrupt Confirmation Bias.',
+            'Counselors use AI prep briefs for Ellis ABC reframing while keeping human empathy central.'
+          ],
+          sandboxTitle: 'Interactive AI Prompt & Output Sandbox',
+          taskLabel: 'Select Workplace Task',
+          toneLabel: 'Communication Tone',
+          riskLabel: 'Primary Psychological Lens',
+          contextLabel: 'Organizational Context',
+          runBtn: 'Run AI Simulation',
+          runningText: 'Synthesizing Tri-Lens AI Output...',
+          auditTitle: 'Human Critical Audit Checklist (Required Before Deployment)',
+          auditItems: {
+            confidentiality: 'Verified no confidential counseling or individual employee data is exposed in AI prompts.',
+            overjustification: 'Checked that AI nudges do not become manipulative "Dark Nudges" or erode SDT Autonomy.',
+            localContext: 'Adapted tone and incentives to Sri Lankan / Colombo relational & commercial realities.',
+            hallucinationCheck: 'Cross-checked AI assumptions against real ApexNova KPIs (4% cross-sell, 27% attrition).'
+          },
+          tasks: [
+            {
+              id: 'pitch',
+              name: '1. Joint Cross-Sell Incentive & Veteran Pitch Coach',
+              promptTemplate: 'Draft a non-threatening 30-day enablement brief for ApexNova Colombo freight managers pairing them with SwiftRoute AI engineers.',
+              outputs: {
+                balanced: 'Subject: Your Client Trust + SwiftRoute AI = Protected Growth\n\n1. Behavioural Reset: Effective immediately, commission clawbacks on SaaS pilot delays are suspended. Joint Freight+AI deals earn a 1.5x shared milestone credit.\n2. Cognitive Confidence (Self-Efficacy): No solo tech pitching required. Each branch manager is paired with a SwiftRoute solutions engineer for 3 live client shadow calls.\n3. Humanistic Charter: AI routing handles route math—your 15-year Colombo client relationships remain the irreplaceable core.',
+                executive: 'EXECUTIVE MEMO — APEXNOVA CROSS-SELL ACCELERATION\n• Contingency Reform: Replace short-term clawbacks with 18-month joint portfolio retention bonuses.\n• Capability Pairing: Mandate 1:1 legacy-engineer client pods to dismantle catastrophic AI appraisals.\n• Target: Lift cross-selling from 4% to 20%+ prior to Q3 Board Review.'
+              }
+            },
+            {
+              id: 'premortem',
+              name: '2. Q3 Board Pre-Mortem Cognitive Debiasing Brief',
+              promptTemplate: 'Generate a structured System-2 Pre-Mortem protocol to counter Confirmation Bias and Sunk Cost Fallacy in ApexNova’s Q3 merger review.',
+              outputs: {
+                balanced: 'Q3 BOARD PRE-MORTEM PROTOCOL (SYSTEM-2 GATE)\nScenario: "It is Q4 and the ApexNova–SwiftRoute merger failed to hit +18% revenue. Why?"\n• Confirmation Bias Check: Separate project champions from capital-gate evaluators; require 3 disconfirming client metrics.\n• Anchoring Interrupt: Benchmark SaaS sales cycles against external South Asian B2B base rates (90–120 days), not legacy freight weekly cycles.\n• Sunk Cost Guardrail: Pre-commit stop-loss thresholds before releasing Phase 3 integration capital.',
+                executive: 'BOARD GOVERNANCE BRIEF — DEBIASING CAPITAL ALLOCATION\n1. Anonymized Risk Scoring: Collect independent risk scores before senior directors speak.\n2. Base-Rate Calibration: Audit 18-month SaaS churn assumptions against industry medians.\n3. Stop-Loss Trigger: Pause feature expansion if senior engineer attrition exceeds 12%.'
+              }
+            },
+            {
+              id: 'coaching',
+              name: '3. Rogers-Aligned 360° Feedback & Ellis ABC Coaching Guide',
+              promptTemplate: 'Prepare a confidential counseling session guide for a high-performing Colombo branch manager catastrophizing after a tough 360° review.',
+              outputs: {
+                balanced: 'CONFIDENTIAL COUNSELING SEQUENCE (STRICTLY NON-PUNITIVE)\nStep 1 — Rogers’s Core Conditions: Open with Unconditional Positive Regard and Empathic Understanding ("I hear how exhausting this merger transition feels after years of building this branch"). Lower defensiveness before analyzing scores.\nStep 2 — Ellis ABC Reframing:\n• A (Activating Event): 360° feedback cited "hesitation to schedule joint AI demos."\n• B (Catastrophic Belief): "I am becoming obsolete in a digital company."\n• C (Reframed Action): Separate technical fluency from leadership worth; schedule 2 low-stakes paired client coffees.',
+                executive: 'WORKPLACE COUNSELING PROTOCOL — ABC + PERSON-CENTERED\n• Confidentiality Lock: Zero data shared with performance/downsizing committees.\n• Stage 1: Validate emotional load (Congruence & Empathy).\n• Stage 2: Dispute catastrophizing beliefs; co-design 14-day mastery micro-goals.'
+              }
+            }
+          ]
+        },
+        tab6: {
+          title: 'Executive Readiness & Practicum Completion Tracker',
+          subtitle: 'Test your judgment on 5 applied scenarios from Module 3, reveal the Executive Benchmark Solution, and track your lab mastery.',
+          progressTitle: 'Practicum Completion Tracker',
+          revealBtn: 'Reveal Executive Benchmark',
+          hideBtn: 'Hide Benchmark',
+          benchmarkLabel: 'Executive Benchmark Solution',
+          scenarios: [
+            {
+              id: 's1',
+              tag: 'BEHAVIOURAL CONTINGENCIES',
+              q: 'A Colombo freight team’s effort spikes wildly in December before annual bonuses and collapses in January. Which phenomenon is occurring and what fixes it?',
+              options: [
+                'Overjustification Effect — remove all bonuses permanently.',
+                'Scallop Effect from Fixed-Interval schedules — introduce Variable-Ratio milestone recognition.',
+                'Fundamental Attribution Error — discipline the team in January.'
+              ],
+              correct: 1,
+              benchmark: 'Fixed-Interval annual bonuses produce the classic "Scallop Effect." Shifting toward transparent Variable-Ratio recognition (unannounced merit-based acknowledgments tied to quality milestones) sustains steady effort—bounded by humane workload limits to prevent burnout.'
+            },
+            {
+              id: 's2',
+              tag: 'COGNITIVE DEBIASING',
+              q: 'Senior executives keep funding a failing internal software module because "we already spent LKR 45M on it." Which two biases are interacting?',
+              options: [
+                'Sunk Cost Fallacy + Confirmation Bias (filtering out negative metrics).',
+                'Negative Reinforcement + Extinction.',
+                'Unconditional Positive Regard + Relatedness.'
+              ],
+              correct: 0,
+              benchmark: 'Sunk Cost Fallacy (justifying past expenditure) combines with Confirmation Bias (System-1 selective evidence filtering). Interrupt this by separating project champions from evaluators and running a mandatory Pre-mortem.'
+            },
+            {
+              id: 's3',
+              tag: 'SDT & OVERJUSTIFICATION',
+              q: 'SwiftRoute’s AI engineers loved solving routing puzzles until management attached strict hourly ticket micro-bonuses. Engagement crashed. Why?',
+              options: [
+                'Engineers lacked basic physiological wages.',
+                'Overjustification Effect — controlling extrinsic rewards shifted locus of causality from intrinsic to external.',
+                'System-2 thinking became too fast.'
+              ],
+              correct: 1,
+              benchmark: 'Deci & Ryan’s Self-Determination Theory shows that controlling extrinsic rewards on creative, intrinsically interesting work erodes Autonomy and triggers the Overjustification Effect. Fair base pay + Autonomy, Competence, and Relatedness restore motivation.'
+            },
+            {
+              id: 's4',
+              tag: 'WORKPLACE COUNSELING',
+              q: 'A manager receives critical 360° feedback and concludes "I am a complete failure." In what exact sequence should a counselor apply Rogers and Ellis?',
+              options: [
+                'Immediately challenge their logic with spreadsheets, then offer empathy.',
+                'First establish Rogers’s Empathy & Unconditional Positive Regard to lower defenses; then apply Ellis’s ABC Model to separate Event (A) from Belief (B).',
+                'Report the manager’s distress to HR for restructuring.'
+              ],
+              correct: 1,
+              benchmark: 'Never start with cognitive disputation while defenses are high. Sequence matters: (1) Rogers’s Congruence, Empathy, and Unconditional Positive Regard build safety; (2) Ellis’s ABC Model isolates the specific Activating Event from catastrophic Beliefs.'
+            },
+            {
+              id: 's5',
+              tag: 'TRI-LENS MERGER TURNAROUND',
+              q: 'If CEO Nimal Perera can fund only TWO immediate interventions in the first 30 days of the ApexNova–SwiftRoute merger, which pair delivers maximum impact?',
+              options: [
+                '8:00 AM biometrics for everyone + a motivational poster campaign.',
+                '(1) Scrap commission clawbacks & launch joint cross-sell incentives (Behavioural) + (2) Launch paired Legacy–Tech client shadow teams (Cognitive Self-Efficacy + Humanistic Relatedness).',
+                'Replace all legacy managers + outsource AI engineering.'
+              ],
+              correct: 1,
+              benchmark: 'Structural penalties (clawbacks) actively block cooperation regardless of mindset, so Behavioural incentive reform must happen first—paired immediately with joint shadow teams to build digital Self-Efficacy and dismantle stereotypes through shared mastery.'
+            }
+          ]
+        }
+      },
+      si: {
+        headerBadge: 'OBISL කැම්පස් | ප්‍රායෝගික විද්‍යාගාරය',
+        moduleTitle: 'CPCS-M03: ව්‍යාපාර ක්ෂේත්‍රය සඳහා මනෝවිද්‍යාත්මක න්‍යායන්',
+        printBtn: 'මුද්‍රණය කරන්න',
+        resetBtn: 'ප්‍රගතිය යළි සකසන්න',
+        resetDone: 'විද්‍යාගාර ප්‍රගතිය ආරම්භක මට්ටමට යළි සකසන ලදී.',
+        caseBarTitle: 'සම්බන්ධිත සජීවී සිද්ධිය: ApexNova Logistics × SwiftRoute Digital (කොළඹ)',
+        caseBarToggleShow: 'මෙහෙයුම් සාරාංශය පෙන්වන්න',
+        caseBarToggleHide: 'සාරාංශය හකුළන්න',
+        caseCompanyLabel: 'ආයතනය සහ භූමිකාව',
+        caseCompanyVal: 'ප්‍රධාන විධායක නිලධාරී නිමල් පෙරේරාගේ ව්‍යාපාර මනෝවිද්‍යා උපදේශක කණ්ඩායම (සාම්ප්‍රදායික සේවකයින් 2,800 + AI ඉංජිනේරුවන් 220)',
+        caseProblemLabel: 'මූලික සැබෑ ගැටලුව',
+        caseProblemVal: 'ඒකාබද්ධ අර්බුදය: හරස්-විකුණුම් 4% හි ඇනහිටීම, ජ්‍යෙෂ්ඨ AI ඉංජිනේරුවන් 27%ක් ඉවත්වීම, පෙ.ව. 8:00 ජෛවමිතික නීති හා ස්වාධීනත්වය අතර ගැටුම.',
+        caseMissionLabel: 'දින 90 KPI ඉලක්කය',
+        caseMissionVal: 'තෙවන කාර්තු අධ්‍යක්ෂ මණ්ඩල සමාලෝචනයට පෙර 18% ආදායම් වර්ධනය, හරස්-විකුණුම් >20%, ඉංජිනේරු ඉවත්වීම <10% කිරීම.',
+        tabs: [
+          { id: 'map', short: '1. න්‍යාය සිතියම', full: '1. සිද්ධි සහ න්‍යාය සිතියම' },
+          { id: 'sim', short: '2. තීරණ අනුකරණය', full: '2. සජීවී තීරණ අනුකරණය' },
+          { id: 'calc', short: '3. රෝග විනිශ්චය', full: '3. රෝග විනිශ්චය ගණකය' },
+          { id: 'flow', short: '4. ඩිජිටල් ප්‍රවාහය', full: '4. සාම්ප්‍රදායික vs ඩිජිටල්' },
+          { id: 'ai', short: '5. AI වැඩබිම', full: '5. AI සේවා ස්ථාන විද්‍යාගාරය' },
+          { id: 'exec', short: '6. විධායක ඇගයීම', full: '6. සූදානම සහ ප්‍රගතිය' }
+        ],
+        tab1: {
+          title: 'ත්‍රි-කාච සම්බන්ධිත ව්‍යුහය: අර්බුදයේ සිට ප්‍රතිඵලය දක්වා',
+          subtitle: 'මනෝවිද්‍යාත්මක යාන්ත්‍රණය, සුලභ නායකත්ව දෝෂය සහ ප්‍රායෝගික රීතිය පරීක්ෂා කිරීමට පහත 2D/3D පද්ධති සටහනේ ඕනෑම අංගයක් ක්ලික් කරන්න.',
+          nodes: {
+            problem: {
+              badge: 'සැබෑ ව්‍යාපාරික ගැටලුව',
+              title: 'ApexNova–SwiftRoute ඒකාබද්ධ අර්බුදය',
+              metric: '4% හරස්-විකුණුම් | 27% ඉවත්වීම',
+              mechanism: 'නොගැලපෙන මනෝවිද්‍යාත්මක පරිසර පද්ධති දෙකක් ගැටුණි: ApexNova හි දැඩි චර්යාවාදී අණ-සහ-පාලන තන්ත්‍රය සහ SwiftRoute හි මානවවාදී ස්වාධීනත්වය.',
+              mistake: 'ව්‍යුහාත්මක ප්‍රතිවිපාක සහ ප්‍රජානන තර්ජන ඇගයීම් හඳුනා ගැනීම වෙනුවට ආකල්ප දෝෂයක් ලෙස සැලකීම (මූලික ආරෝපණ දෝෂය).',
+              rule: 'කිසි විටෙක තනි-කාච විසඳුමකට නොයන්න. සෑම ගැටලුවක්ම චර්යාවාදී, ප්‍රජානන සහ මානවවාදී කාච තුනෙන්ම පරීක්ෂා කරන්න.'
+            },
+            behavioural: {
+              badge: 'කාචය 1: චර්යාවාදී',
+              title: 'ක්‍රියාකාරී ආරෝපණය සහ ප්‍රබලන උපලේඛන',
+              metric: 'ස්කිනර් සහ බැන්ඩුරා',
+              mechanism: 'කොමිස් කපා හැරීම් දිගු SaaS විකුණුම්වලට දඬුවම් කරන අතර, විචල්‍ය-අනුපාත ඇගයීම් ස්කැලොප් ආචරණයෙන් තොරව උත්සාහය පවත්වා ගනී.',
+              mistake: 'පර්යේෂණ ඉංජිනේරුවන්ට ජෛවමිතික නීති පැනවීම හෝ සාමූහිකත්වය වෙනුවට හුදු විකුණුම් පරිමාවට පමණක් ත්‍යාග දීම.',
+              rule: 'පළමුව සහයෝගීතාව අවහිර කරන ව්‍යුහාත්මක දඬුවම් ඉවත් කරන්න; සාධාරණ වැටුප් සමඟ ඒකාබද්ධ හරස්-විකුණුම් දිරිදීමනා සකසන්න.'
+            },
+            cognitive: {
+              badge: 'කාචය 2: ප්‍රජානන',
+              title: 'ABC ආකෘතිය, ද්විත්ව-ක්‍රියාවලි සහ ස්වයං-කාර්යක්ෂමතාව',
+              metric: 'එලිස්, කානමන් සහ බැන්ඩුරා',
+              mechanism: 'විකුණුම් ප්‍රවීණයන් තුළ විනාශකාරී ඇගයීම් ("AI අපව ප්‍රතිස්ථාපනය කරයි") සහ අඩු තාක්ෂණික ස්වයං-කාර්යක්ෂමතාව පවතී. නිර්මාතෘවරුන් තහවුරු කිරීමේ පක්ෂග්‍රාහීත්වයට ගොදුරු වේ.',
+              mistake: 'පද්ධති 1 බිය ජය ගැනීමට හුදු දත්ත වගු ප්‍රමාණවත් යැයි සිතීම හෝ ගිලුණු පිරිවැය මිථ්‍යාව නොසලකා හැරීම.',
+              rule: 'සක්‍රියකාරී සිදුවීම් විනාශකාරී විශ්වාසවලින් වෙන් කරන්න (ABC), යුගල ආදර්ශන මගින් ස්වයං-කාර්යක්ෂමතාව වඩවන්න.'
+            },
+            humanistic: {
+              badge: 'කාචය 3: මානවවාදී',
+              title: 'ස්වයං-නිර්ණය (SDT), රොජර්ස් සහ මැස්ලෝ',
+              metric: 'ඩෙසි, රයන් සහ රොජර්ස්',
+              mechanism: 'SwiftRoute ඉංජිනේරුවන් SDT හි ස්වාධීනත්වය, නිපුණතාව සහ සම්බන්ධිතභාවය මත රඳා පවතී. දඬුවම්කාරී විගණන අධි-සාධාරණීකරණ ආචරණය ඇති කරයි.',
+              mistake: 'සේවක උපදේශන දත්ත සේවයෙන් ඉවත් කිරීමේ තීරණ සඳහා අවියක් කර ගැනීම හෝ ඒකාකාරී නීති පැටවීම.',
+              rule: 'උපදේශන රහස්‍යභාවය දැඩි ලෙස සුරකින්න, මනෝවිද්‍යාත්මක සුරක්ෂිතතා ප්‍රඥප්ති පිහිටුවා ව්‍යුහාත්මක ද්වි-ක්‍රියාකාරීත්වය රැකගන්න.'
+            },
+            digital: {
+              badge: 'ඩිජිටල් සහ AI බලවේගය',
+              title: 'AI සහායකත්වය සහ ප්‍රතිඵල දත්ත',
+              metric: 'ව්‍යුහාත්මක ද්වි-ක්‍රියාකාරීත්වය',
+              mechanism: 'පෙ.ව. 8:00 නිරීක්ෂණ වෙනුවට ප්‍රතිඵල-මූලික Sprint දත්ත, ප්‍රවීණයන් සඳහා AI විකුණුම් පුහුණුකරුවන් සහ නිර්නාමික Pre-mortem පුවරු යොදවන්න.',
+              mistake: 'AI මෙවලම් ක්ෂුද්‍ර-පාලනය සඳහා භාවිත කිරීම—එය ප්‍රජානන තර්ජන ඇගයීම් තවත් තීව්‍ර කරයි.',
+              rule: 'මානව නිපුණතාව ඉහළ නැංවීමට සහ පද්ධති 1 පක්ෂග්‍රාහීත්වය දුරු කිරීමට පමණක් AI භාවිත කරන්න.'
+            },
+            impact: {
+              badge: 'මැනිය හැකි ප්‍රතිඵලය',
+              title: 'දින 90 තෙවන කාර්තු හැරවුම',
+              metric: '+18% ආදායම් ඉලක්කය',
+              mechanism: 'ත්‍රි-කාච ක්‍රමාංකනය මගින් දිරිදීමනා පෙළගස්වයි, ඩිජිටල් විශ්වාසය ගොඩනඟයි සහ දෙපාර්ශ්වයේම මනෝවිද්‍යාත්මක සුරක්ෂිතතාව සුරකී.',
+              mistake: 'නිරන්තර ප්‍රබලනයකින් තොරව දින 14කින් ක්ෂණික සංස්කෘතික එකඟතාවක් අපේක්ෂා කිරීම.',
+              rule: 'ආදායම් සහ රඳවා ගැනීමේ KPI සමඟ සතිපතා මනෝවිද්‍යාත්මක සුරක්ෂිතතා දර්ශකද නිරීක්ෂණය කරන්න.'
+            }
+          },
+          labels: {
+            mechanism: 'ප්‍රධාන මනෝවිද්‍යාත්මක යාන්ත්‍රණය',
+            mistake: 'සුලභ නායකත්ව දෝෂය',
+            rule: 'ප්‍රායෝගික රීතිය',
+            explored: 'ගවේෂණය කළ අංග'
+          }
+        },
+        tab2: {
+          title: 'සජීවී දින 90 හැරවුම් තීරණ අනුකරණය',
+          subtitle: 'ApexNova–SwiftRoute ඒකාබද්ධ වීමේ අදියර 3 හරහා ප්‍රධාන විධායක නිමල් පෙරේරාට මග පෙන්වන්න. සෑම තීරණයක්ම සජීවී KPI දර්ශක වෙනස් කරයි.',
+          kpis: {
+            crossSell: 'හරස්-විකුණුම් අනුපාතය',
+            retention: 'AI ඉංජිනේරු රඳවා ගැනීම',
+            safety: 'මනෝවිද්‍යාත්මක සුරක්ෂිතතාව',
+            revenue: 'තෙවන කාර්තු ආදායම් ගමන්මග'
+          },
+          stages: [
+            {
+              phase: 'අදියර 1 (දින 1–30): ක්ෂණික ප්‍රතිවිපාක සහ ව්‍යුහාත්මක ප්‍රතිසංස්කරණය',
+              prompt: 'හරස්-විකුණුම් 4% මට්ටමේ පවතින අතර SwiftRoute ජ්‍යෙෂ්ඨ ඉංජිනේරුවන් 27%ක් ඉවත්ව ඇත. සාම්ප්‍රදායික කළමනාකරුවන් පෙ.ව. 8:00 ජෛවමිතික නීති ඉල්ලා සිටී. ඔබේ පළමු පියවර කුමක්ද?',
+              options: [
+                {
+                  id: 'a',
+                  label: 'විනය ස්ථාපිත කිරීම සඳහා SwiftRoute වෙතද පෙ.ව. 8:00 ජෛවමිතික නීති සහ දෛනික ඉලක්ක පැනවීම.',
+                  delta: { crossSell: -2, retention: -14, safety: -18, revenue: -4 },
+                  verdict: 'දරුණු පසුබෑමක් (අධි-සාධාරණීකරණ ආචරණය)',
+                  feedback: 'තාක්ෂණික වෘත්තිකයන් මත දැඩි පාලනයක් පැටවීම ඩෙසි සහ රයන්ගේ අධි-සාධාරණීකරණ ආචරණය අවුලුවා ස්වාධීනත්වය බිඳ දමයි.'
+                },
+                {
+                  id: 'b',
+                  label: 'ව්‍යුහාත්මක ද්වි-ක්‍රියාකාරීත්වය: R&D ජෛවමිතික නීතිවලින් නිදහස් කර, කොමිස් කපා හැරීම් ඉවත් කර ඒකාබද්ධ හරස්-විකුණුම් ප්‍රසාද දීමනා දියත් කිරීම.',
+                  delta: { crossSell: +9, retention: +12, safety: +14, revenue: +8 },
+                  verdict: 'ප්‍රශස්ත ත්‍රි-කාච ක්‍රමාංකනය',
+                  feedback: 'දඬුවම්කාරී කොමිස් කපා හැරීම් ඉවත් කිරීම SaaS විකුණුම්වලට ඇති බාධාව ඉවත් කරන අතර, ස්වාධීනත්වය රැකීම ඉංජිනේරුවන් රඳවා ගනී.'
+                },
+                {
+                  id: 'c',
+                  label: 'කොමිස් සූත්‍ර හෝ ජෛවමිතික නීති වෙනස් නොකර දින 2ක මානවවාදී සංවාද වැඩමුළුවක් පැවැත්වීම.',
+                  delta: { crossSell: +1, retention: +3, safety: +5, revenue: +1 },
+                  verdict: 'අසම්පූර්ණ තනි-කාච විසඳුමක්',
+                  feedback: 'සංවාද උපකාරී වුවද, කෙටිකාලීන කොමිස් කපා හැරීම් පවතින තාක් සාම්ප්‍රදායික කළමනාකරුවන්ට SaaS විකිණීම තාර්කික නොවේ.'
+                }
+              ]
+            },
+            {
+              phase: 'අදියර 2 (දින 31–60): ප්‍රජානන පක්ෂග්‍රාහීත්වය දුරු කිරීම සහ ස්වයං-කාර්යක්ෂමතාව',
+              prompt: 'දිරිදීමනා සකස් කළද, විකුණුම් ප්‍රවීණයන් AI මෙවලම් විකිණීමෙන් වැළකී සිටී ("AI අපේ සබඳතා නැති කරයි"), නිර්මාතෘවරුන් ඔවුන් "ඩයිනෝසෝරයන්" ලෙස හඳුන්වයි.',
+              options: [
+                {
+                  id: 'a',
+                  label: 'AI තාක්ෂණික දේශනයක් අනිවාර්ය කර ඩිජිටල් විකුණුම් නොකරන්නන්ට අනතුරු ඇඟවීම් නිකුත් කිරීම.',
+                  delta: { crossSell: +2, retention: -2, safety: -12, revenue: +1 },
+                  verdict: 'ප්‍රජානන තර්ජන ඇගයීම් ඉහළ නංවයි',
+                  feedback: 'තර්ජන මගින් එලිස්ගේ විනාශකාරී විශ්වාස ("මම අවලංගු වී ඇත") තීව්‍ර වී බැන්ඩුරාගේ ස්වයං-කාර්යක්ෂමතාව පහත වැටේ.'
+                },
+                {
+                  id: 'b',
+                  label: 'යුගල සාම්ප්‍රදායික-තාක්ෂණික සේවාදායක කණ්ඩායම් + එලිස් ABC ප්‍රතිරාමුගත කිරීම සහ Pre-mortem සමාලෝචන දියත් කිරීම.',
+                  delta: { crossSell: +10, retention: +6, safety: +15, revenue: +7 },
+                  verdict: 'ඉහළ බලපෑමක් ඇති ප්‍රජානන + සම්බන්ධිතභාවය',
+                  feedback: 'යුගල ඉදිරිපත් කිරීම් හවුල් ප්‍රගුණ අත්දැකීම් හරහා ස්වයං-කාර්යක්ෂමතාව ගොඩනඟන අතර දෙපාර්ශ්වයේම ඒකාකෘති බිඳ දමයි.'
+                },
+                {
+                  id: 'c',
+                  label: 'බාහිර SaaS විකුණුම් කණ්ඩායමක් බඳවා ගෙන සාම්ප්‍රදායික කළමනාකරුවන් භාණ්ඩ ප්‍රවාහනයට පමණක් සීමා කිරීම.',
+                  delta: { crossSell: +3, retention: -4, safety: -5, revenue: +2 },
+                  verdict: 'ඒකාබද්ධ වටිනාකම අහිමි වේ',
+                  feedback: 'කණ්ඩායම් වෙන් කිරීම කෙටිකාලීනව ගැටුම් මඟ හැරියද, 18% ආදායම් ඉලක්කයට අවශ්‍ය පාරිභෝගික සබඳතා අහිමි කරයි.'
+                }
+              ]
+            },
+            {
+              phase: 'අදියර 3 (දින 61–90): ආචාරධර්ම, සුරක්ෂිතතාව සහ තෙවන කාර්තු පාලනය',
+              prompt: 'හරස්-විකුණුම් ඉහළ යමින් පවතී; නමුත් තෙවන කාර්තු කප්පාදු සඳහා රහස්‍ය සේවක උපදේශන සටහන් ඉල්ලා විධායකයෙකු බලපෑම් කරයි.',
+              options: [
+                {
+                  id: 'a',
+                  label: 'ප්‍රතිව්‍යුහගත කිරීම වේගවත් කිරීමට උපදේශන සාරාංශ විධායක කමිටුවට ලබා දීම.',
+                  delta: { crossSell: -6, retention: -11, safety: -25, revenue: -5 },
+                  verdict: 'බරපතල ආචාරධාර්මික සහ සුරක්ෂිතතා බිඳවැටීමක්',
+                  feedback: 'උපදේශන දත්ත අවභාවිතය රොජර්ස්ගේ කොන්දේසි විරහිත ධනාත්මක සැලකීම සහ ආයතනික විශ්වාසය සම්පූර්ණයෙන් විනාශ කරයි.'
+                },
+                {
+                  id: 'b',
+                  label: 'දැඩි උපදේශන රහස්‍යභාව ප්‍රඥප්ති ක්‍රියාත්මක කර, විචල්‍ය-අනුපාත ඇගයීම් සහ Pre-mortem ප්‍රාග්ධන පාලන ස්ථාපිත කිරීම.',
+                  delta: { crossSell: +6, retention: +5, safety: +12, revenue: +6 },
+                  verdict: 'තිරසාර ඉහළ කාර්යසාධන පාලනය',
+                  feedback: 'භූමිකා සීමාවන් ආරක්ෂා කිරීම විශ්වාසය රකින අතර, විචල්‍ය-අනුපාත ඇගයීම් වෙහෙසකින් තොරව කාර්යසාධනය පවත්වා ගනී.'
+                },
+                {
+                  id: 'c',
+                  label: 'සියලු ප්‍රතිපෝෂණ ක්‍රම ඉවත් කර ස්වයංක්‍රීය වාර්ෂික ස්ථාවර-කාලාන්තර ප්‍රසාද දීමනාවකට මාරු වීම.',
+                  delta: { crossSell: -2, retention: -3, safety: -4, revenue: -1 },
+                  verdict: 'ස්කැලොප් ආචරණය ඇති කරයි',
+                  feedback: 'ස්ථාවර-කාලාන්තර වාර්ෂික ඇගයීම් නිසා උත්සාහය අවසන් දිනට ආසන්නව පමණක් ඉහළ ගොස් ඉන්පසු තියුණු ලෙස පහත වැටේ.'
+                }
+              ]
+            }
+          ],
+          restartSim: 'අනුකරණය යළි අරඹන්න',
+          phaseComplete: 'දින 90 හැරවුම සම්පූර්ණයි'
+        },
+        tab3: {
+          title: 'රෝග විනිශ්චය සහ උපායමාර්ගික ගණක යන්ත්‍ර',
+          subtitle: 'ආයතනික අවදානම් හඳුනා ගැනීමට සහ ත්‍රි-කාච මැදිහත්වීම් නිර්මාණය කිරීමට මොඩියුල 03 පරාමිතීන් සකසන්න.',
+          calc1Title: 'ගණකය 1: ත්‍රි-කාච සෞඛ්‍ය සහ අධි-සාධාරණීකරණ දර්ශකය',
+          calc2Title: 'ගණකය 2: පද්ධති 1 ප්‍රජානන පක්ෂග්‍රාහීත්ව විගණකය',
+          sliders1: {
+            contingencyAlignment: 'චර්යාවාදී ප්‍රතිවිපාක සහ KPI පෙළගැස්ම',
+            cognitiveSelfEfficacy: 'ඩිජිටල් සහ කාර්ය ස්වයං-කාර්යක්ෂමතාව (බැන්ඩුරා)',
+            sdtAutonomy: 'SDT ස්වාධීනත්වය සහ හිමිකාරිත්වය (ඩෙසි සහ රයන්)',
+            sdtRelatedness: 'SDT සම්බන්ධිතභාවය සහ මනෝවිද්‍යාත්මක සුරක්ෂිතතාව',
+            extrinsicControl: 'දඬුවම්කාරී පාලනය සහ ක්ෂුද්‍ර-සුපරීක්ෂණ පීඩනය'
+          },
+          sliders2: {
+            confirmationBias: 'තහවුරු කිරීමේ පක්ෂග්‍රාහීත්වය (විරුද්ධ දත්ත මඟහැරීම)',
+            anchoringBias: 'පැරණි පුරෝකථන මත නැංගුරම් ලා ගැනීම',
+            sunkCostRisk: 'අසාර්ථක ව්‍යාපෘතිවල ගිලුණු පිරිවැය අවදානම',
+            preMortemRigor: 'Pre-Mortem සහ Red-Teaming ක්‍රමවේද ශක්තිය'
+          },
+          statusHealthy: 'ප්‍රශස්ත ඔරොත්තු දීමේ කලාපය',
+          statusWarning: 'මධ්‍යස්ථ ආතතිය / අපගමනය',
+          statusCritical: 'තීරණාත්මක මැදිහත්වීමක් අවශ්‍යයි',
+          actionTitle: 'අනුරූප කළමනාකරණ සහ උපදේශන නිර්දේශය'
+        },
+        tab4: {
+          title: 'සාම්ප්‍රදායික vs ඩිජිටල්කරණය කළ පද්ධති දෘශ්‍යකරණය',
+          subtitle: 'බාධාවන් ඉවත් වන ආකාරය බැලීමට ApexNova හි සාම්ප්‍රදායික පාලන ක්‍රමය සහ ත්‍රි-කාච ඩිජිටල්කරණය කළ ආකෘතිය අතර මාරු වන්න.',
+          legacyBtn: 'සාම්ප්‍රදායික කාර්ය ප්‍රවාහය',
+          digitalBtn: 'න්‍යාය + ඩිජිටල් කාර්ය ප්‍රවාහය',
+          metrics: {
+            legacy: { cycle: 'දින 18.5', rework: '31%', safety: '38 / 100', crossSell: '4%' },
+            digital: { cycle: 'දින 4.2', rework: '9%', safety: '84 / 100', crossSell: '23%' }
+          },
+          metricLabels: {
+            cycle: 'ගනුදෙනු-තාක්ෂණික චක්‍ර කාලය',
+            rework: 'ප්‍රජානන ඝට්ටනය සහ නැවත වැඩ',
+            safety: 'මනෝවිද්‍යාත්මක සුරක්ෂිතතා දර්ශකය',
+            crossSell: 'හරස්-විකුණුම් පරිවර්තනය'
+          },
+          nodesLegacy: [
+            { step: '01', title: 'පෙ.ව. 8:00 ජෛවමිතික දොරටුව', desc: 'ඒකාකාරී නිරීක්ෂණ නිසා R&D තර්ජන ඇගයීම් සහ ඉවත්වීම ඇති වේ.', tag: 'දඬුවම / පාලනය' },
+            { step: '02', title: 'වෙන් වූ Excel CRM පද්ධතිය', desc: 'කොමිස් කපා හැරීම් SaaS ප්‍රමාදයන්ට දඬුවම් කරයි; දත්ත සඟවයි.', tag: 'නොගැලපෙන KPI' },
+            { step: '03', title: 'පද්ධති 1 මණ්ඩල රැස්වීම්', desc: 'සාම්ප්‍රදායික අධ්‍යක්ෂවරුන් ආධිපත්‍යය දරයි; ඉංජිනේරුවන් නිහඬ වේ.', tag: 'සුරක්ෂිතතාව බිඳවැටේ' },
+            { step: '04', title: 'වාර්ෂික ස්ථාවර ප්‍රසාද දීමනාව', desc: 'ස්කැලොප් ආචරණය හරහා අක්‍රමවත් උත්සාහයන් ඇති කරයි.', tag: 'ස්කැලොප් ආචරණය' }
+          ],
+          nodesDigital: [
+            { step: '01', title: 'ප්‍රතිඵල දත්ත සහ ද්වි-ක්‍රියාකාරීත්වය', desc: 'R&D Sprint ප්‍රතිඵල මත මනිනු ලබයි; ප්‍රවාහනය SLA රිද්මය රකී.', tag: 'SDT ස්වාධීනත්වය' },
+            { step: '02', title: 'ඒකාබද්ධ ඩිජිටල් CRM', desc: 'විනිවිද පෙනෙන ද්විත්ව හිමිකාරිත්වය හරස්-විකුණුම් ත්‍යාග කරයි.', tag: 'ධනාත්මක ප්‍රබලනය' },
+            { step: '03', title: 'AI විකුණුම් අනුකරණය + Pre-Mortem', desc: 'ආරක්ෂිත පුහුණුව ස්වයං-කාර්යක්ෂමතාව වඩවා පක්ෂග්‍රාහීත්වය අල්ලයි.', tag: 'පද්ධති 2 පිරිසිදු කිරීම' },
+            { step: '04', title: 'විචල්‍ය-අනුපාත ඇගයීම්', desc: 'සගයන්ගේ ක්ෂණික ඇගයීම් සහ රොජර්ස්-ආකෘතියේ රහස්‍ය සුභසාධන මධ්‍යස්ථානය.', tag: 'ඉහළ සම්බන්ධිතභාවය' }
+          ]
+        },
+        tab5: {
+          title: 'සැබෑ ලෝකයේ AI සේවා ස්ථාන වැඩිදියුණු කිරීමේ විද්‍යාගාරය',
+          subtitle: 'AI මගින් ව්‍යාපාර මනෝවිද්‍යාව පරිවර්තනය කරන ආකාරය සසඳන්න, ඉන්පසු සජීවී AI විමසුමක් ක්‍රියාත්මක කර මානව විචාරාත්මක විගණනය සම්පූර්ණ කරන්න.',
+          beforeTitle: 'AI සහ ඩිජිටල්කරණයට පෙර (සාම්ප්‍රදායික)',
+          afterTitle: 'AI + ත්‍රි-කාච වැඩිදියුණු කිරීමෙන් පසු',
+          beforePoints: [
+            'සේවය හැරයාම 27% ඉක්මවූ පසු HRBP විසින් ඉවත්වීමේ සම්මුඛ පරීක්ෂණ 400+ කියවයි.',
+            'විනාශකාරී තර්ජන විශ්වාස නිසා විකුණුම් ප්‍රවීණයන් AI මෙවලම් මඟ හරියි.',
+            'පැරණි අයවැය මත නැංගුරම් ලා ගත් ශුභවාදී පද්ධති 1 පුරෝකථන මත මණ්ඩල තීරණ ගනී.',
+            'අවිධිමත් ප්‍රතිපෝෂණ නිසා කළමනාකරුවන් තුළ ආරක්ෂක ආතතිය ඇති වේ.'
+          ],
+          afterPoints: [
+            'රහස්‍යභාවය සුරකිමින් AI හැඟීම් විශ්ලේෂණය මගින් කල්තියා ආතති සංඥා හඳුනා ගනී.',
+            'AI සේවාදායක අනුකරණය විනිශ්චයෙන් තොරව ප්‍රවීණයන්ගේ ස්වයං-කාර්යක්ෂමතාව වඩවයි.',
+            'AI Pre-mortem උත්පාදකය තහවුරු කිරීමේ පක්ෂග්‍රාහීත්වය බිඳීමට අවදානම් පෙන්වයි.',
+            'මානව සහකම්පනය කේන්ද්‍ර කර ගනිමින් එලිස් ABC පුහුණු සටහන් සැකසීමට AI සහාය වේ.'
+          ],
+          sandboxTitle: 'අන්තර්ක්‍රියාකාරී AI විමසුම් සහ ප්‍රතිදාන වැඩබිම',
+          taskLabel: 'සේවා ස්ථාන කාර්යය තෝරන්න',
+          toneLabel: 'සන්නිවේදන ස්වරය',
+          riskLabel: 'ප්‍රධාන මනෝවිද්‍යාත්මක කාචය',
+          contextLabel: 'ආයතනික සන්දර්භය',
+          runBtn: 'AI අනුකරණය ක්‍රියාත්මක කරන්න',
+          runningText: 'ත්‍රි-කාච AI ප්‍රතිදානය සැකසෙමින් පවතී...',
+          auditTitle: 'මානව විචාරාත්මක විගණන පිරික්සුම් ලැයිස්තුව (භාවිතයට පෙර අනිවාර්යයි)',
+          auditItems: {
+            confidentiality: 'රහස්‍ය සේවක උපදේශන දත්ත කිසිවක් AI විමසුම්වලට ඇතුළත් නොකළ බව තහවුරු කළා.',
+            overjustification: 'AI පෙළඹවීම් හසුරුවන සුළු "Dark Nudges" බවට පත් නොවන බව පරීක්ෂා කළා.',
+            localContext: 'ශ්‍රී ලාංකේය / කොළඹ වාණිජ හා සංස්කෘතික සන්දර්භයට ස්වරය අනුවර්තනය කළා.',
+            hallucinationCheck: 'සත්‍ය ApexNova දත්ත (4% හරස්-විකුණුම්, 27% ඉවත්වීම) සමඟ AI ප්‍රතිදානය සැසඳුවා.'
+          },
+          tasks: [
+            {
+              id: 'pitch',
+              name: '1. ඒකාබද්ධ හරස්-විකුණුම් දිරිදීමනා සහ පුහුණු සටහන',
+              promptTemplate: 'කොළඹ ApexNova කළමනාකරුවන් සහ SwiftRoute AI ඉංජිනේරුවන් යුගල කරන තර්ජන-රහිත දින 30 සැලැස්මක් කෙටුම්පත් කරන්න.',
+              outputs: {
+                balanced: 'විෂයය: ඔබේ පාරිභෝගික විශ්වාසය + SwiftRoute AI = සුරක්ෂිත වර්ධනය\n\n1. චර්යාවාදී ප්‍රතිසංස්කරණය: SaaS නියමු ව්‍යාපෘති ප්‍රමාදයන් සඳහා කොමිස් කපා හැරීම් වහාම අත්හිටුවනු ලැබේ. ඒකාබද්ධ ගනුදෙනු සඳහා 1.5x හවුල් ලකුණු හිමිවේ.\n2. ප්‍රජානන විශ්වාසය (ස්වයං-කාර්යක්ෂමතාව): තනිව තාක්ෂණය ඉදිරිපත් කිරීම අවශ්‍ය නොවේ. සෑම කළමනාකරුවෙකුම සජීවී සේවාදායක හමු 3ක් සඳහා SwiftRoute ඉංජිනේරුවෙකු සමඟ යුගල කෙරේ.\n3. මානවවාදී ප්‍රඥප්තිය: AI මාර්ග ගණනය කරයි—ඔබේ වසර 15ක සේවාදායක සබඳතාව කිසිදා ප්‍රතිස්ථාපනය කළ නොහැක.',
+                executive: 'විධායක නිවේදනය — APEXNOVA හරස්-විකුණුම් වේගවත් කිරීම\n• ප්‍රතිවිපාක ප්‍රතිසංස්කරණය: කෙටිකාලීන කපා හැරීම් වෙනුවට මාස 18ක ඒකාබද්ධ රඳවා ගැනීමේ ප්‍රසාද දීමනා.\n• හැකියා යුගල කිරීම: විනාශකාරී AI ඇගයීම් බිඳීමට 1:1 සාම්ප්‍රදායික-තාක්ෂණික කණ්ඩායම්.\n• ඉලක්කය: තෙවන කාර්තුවට පෙර හරස්-විකුණුම් 4% සිට 20%+ දක්වා ඉහළ නැංවීම.'
+              }
+            },
+            {
+              id: 'premortem',
+              name: '2. තෙවන කාර්තු මණ්ඩල Pre-Mortem පක්ෂග්‍රාහීත්ව විගණනය',
+              promptTemplate: 'ApexNova තෙවන කාර්තු සමාලෝචනයේදී තහවුරු කිරීමේ පක්ෂග්‍රාහීත්වය සහ ගිලුණු පිරිවැය බිඳීමට පද්ධති 2 Pre-Mortem ප්‍රොටෝකෝලයක් සකසන්න.',
+              outputs: {
+                balanced: 'තෙවන කාර්තු මණ්ඩල PRE-MORTEM ප්‍රොටෝකෝලය (පද්ධති 2 දොරටුව)\nඅවස්ථාව: "මෙය සිව්වන කාර්තුව වන අතර 18% ආදායම් ඉලක්කය අසාර්ථක වී ඇත. හේතුව කුමක්ද?"\n• තහවුරු කිරීමේ පක්ෂග්‍රාහීත්ව පරීක්ෂාව: ව්‍යාපෘති ආරම්භකයින් ප්‍රාග්ධන ඇගයීම්කරුවන්ගෙන් වෙන් කරන්න; අහිතකර සේවාදායක දත්ත 3ක් අනිවාර්ය කරන්න.\n• නැංගුරම් බිඳීම: සතිපතා භාණ්ඩ ප්‍රවාහන චක්‍ර වෙනුවට දකුණු ආසියානු B2B SaaS මූලික අනුපාත (දින 90–120) සමඟ සසඳන්න.\n• ගිලුණු පිරිවැය ආරක්ෂණය: අදියර 3 අරමුදල් මුදා හැරීමට පෙර නැවතුම් සීමාවන් (Stop-loss) නියම කරන්න.',
+                executive: 'මණ්ඩල පාලන සාරාංශය — ප්‍රාග්ධන වෙන් කිරීම පිරිසිදු කිරීම\n1. නිර්නාමික අවදානම් ලකුණු කිරීම: ජ්‍යෙෂ්ඨ අධ්‍යක්ෂවරුන් කතා කිරීමට පෙර ස්වාධීන ලකුණු රැස් කරන්න.\n2. මූලික අනුපාත ක්‍රමාංකනය: කර්මාන්ත මධ්‍යන්‍යයන්ට අනුව මාස 18ක SaaS අවදානම් පරීක්ෂා කරන්න.\n3. නැවතුම් සංඥාව: ඉංජිනේරු ඉවත්වීම 12% ඉක්මවන්නේ නම් ව්‍යාප්තිය නතර කරන්න.'
+              }
+            },
+            {
+              id: 'coaching',
+              name: '3. රොජර්ස්-අනුකූල 360° ප්‍රතිපෝෂණ සහ එලිස් ABC පුහුණු මාර්ගෝපදේශය',
+              promptTemplate: 'දැඩි 360° ඇගයීමකින් පසු කලබල වී සිටින කොළඹ ශාඛා කළමනාකරුවෙකු සඳහා රහස්‍ය උපදේශන සැසි මාර්ගෝපදේශයක් සකසන්න.',
+              outputs: {
+                balanced: 'රහස්‍ය උපදේශන අනුපිළිවෙල (දැඩි ලෙස දඬුවම්-රහිත)\nපියවර 1 — රොජර්ස්ගේ මූලික කොන්දේසි: කොන්දේසි විරහිත ධනාත්මක සැලකීම සහ සහකම්පනීය අවබෝධයෙන් අරඹන්න ("වසර ගණනාවක් ශාඛාව ගොඩනැගීමෙන් පසු මෙම පරිවර්තනය කෙතරම් වෙහෙසකරදැයි මට වැටහේ"). ලකුණු විශ්ලේෂණයට පෙර ආරක්ෂක බාධක අඩු කරන්න.\nපියවර 2 — එලිස් ABC ප්‍රතිරාමුගත කිරීම:\n• A (සක්‍රියකාරී සිදුවීම): "ඒකාබද්ධ AI ආදර්ශන සැලසුම් කිරීමට පසුබට වීම" ලෙස සඳහන් වීම.\n• B (විනාශකාරී විශ්වාසය): "ඩිජිටල් සමාගමක මම අවලංගු වී ඇත."\n• C (ප්‍රතිරාමුගත ක්‍රියාව): තාක්ෂණික දැනුම නායකත්ව වටිනාකමෙන් වෙන් කරන්න; සරල යුගල සේවාදායක හමු 2ක් සැලසුම් කරන්න.',
+                executive: 'සේවා ස්ථාන උපදේශන ප්‍රොටෝකෝලය — ABC + පුද්ගල-කේන්ද්‍රීය\n• රහස්‍යභාව අගුල: කාර්යසාධන කප්පාදු කමිටු සමඟ කිසිදු දත්තයක් හුවමාරු නොකෙරේ.\n• අදියර 1: චිත්තවේගීය පීඩනය පිළිගන්න (අව්‍යාජභාවය සහ සහකම්පනය).\n• අදියර 2: විනාශකාරී විශ්වාස බිඳ දින 14ක කුඩා ප්‍රගුණ ඉලක්ක සකසන්න.'
+              }
+            }
+          ]
+        },
+        tab6: {
+          title: 'විධායක සූදානම සහ ප්‍රායෝගික සම්පූර්ණ කිරීමේ ප්‍රගති සටහන',
+          subtitle: 'මොඩියුල 03 හි ව්‍යවහාරික අවස්ථා 5ක් මත ඔබේ විනිශ්චය පරීක්ෂා කර විධායක ආදර්ශ විසඳුම හෙළි කරන්න.',
+          progressTitle: 'ප්‍රායෝගික සම්පූර්ණ කිරීමේ ප්‍රගතිය',
+          revealBtn: 'විධායක ආදර්ශ විසඳුම පෙන්වන්න',
+          hideBtn: 'විසඳුම සඟවන්න',
+          benchmarkLabel: 'විධායක ආදර්ශ විසඳුම',
+          scenarios: [
+            {
+              id: 's1',
+              tag: 'චර්යාවාදී ප්‍රතිවිපාක',
+              q: 'කොළඹ භාණ්ඩ ප්‍රවාහන කණ්ඩායමක උත්සාහය වාර්ෂික ප්‍රසාද දීමනාවට පෙර දෙසැම්බර් මාසයේදී ඉහළ ගොස් ජනවාරි මාසයේදී කඩා වැටේ. මෙය කුමන සංසිද්ධියක්ද සහ විසඳුම කුමක්ද?',
+              options: [
+                'අධි-සාධාරණීකරණ ආචරණය — සියලු ප්‍රසාද දීමනා ස්ථිරවම ඉවත් කරන්න.',
+                'ස්ථාවර-කාලාන්තර උපලේඛන නිසා ඇති වන ස්කැලොප් ආචරණය — විචල්‍ය-අනුපාත සන්ධිස්ථාන ඇගයීම් හඳුන්වා දෙන්න.',
+                'මූලික ආරෝපණ දෝෂය — ජනවාරි මාසයේදී කණ්ඩායමට දඬුවම් කරන්න.'
+              ],
+              correct: 1,
+              benchmark: 'ස්ථාවර-කාලාන්තර වාර්ෂික ප්‍රසාද දීමනා "ස්කැලොප් ආචරණය" (Scallop Effect) ඇති කරයි. මානුෂීය වැඩ බර සීමාවන් තුළ විචල්‍ය-අනුපාත ඇගයීම් යෙදීමෙන් ස්ථාවර උත්සාහයක් පවත්වා ගත හැක.'
+            },
+            {
+              id: 's2',
+              tag: 'ප්‍රජානන පක්ෂග්‍රාහීත්වය දුරු කිරීම',
+              q: '"අපි දැනටමත් රුපියල් මිලියන 45ක් වැය කර ඇති නිසා" අසාර්ථක මෘදුකාංග මොඩියුලයකට ජ්‍යෙෂ්ඨ විධායකයින් තවදුරටත් මුදල් යොදවයි. අන්තර්ක්‍රියා කරන පක්ෂග්‍රාහීත්වයන් දෙක කුමක්ද?',
+              options: [
+                'ගිලුණු පිරිවැය මිථ්‍යාව + තහවුරු කිරීමේ පක්ෂග්‍රාහීත්වය (අහිතකර දත්ත මඟහැරීම).',
+                'සෘණාත්මක ප්‍රබලනය + නිවීම.',
+                'කොන්දේසි විරහිත ධනාත්මක සැලකීම + සම්බන්ධිතභාවය.'
+              ],
+              correct: 0,
+              benchmark: 'ගිලුණු පිරිවැය මිථ්‍යාව (අතීත වියදම් සාධාරණීකරණය) සහ තහවුරු කිරීමේ පක්ෂග්‍රාහීත්වය එකට ක්‍රියා කරයි. ව්‍යාපෘති ආරම්භකයින් ඇගයීම්කරුවන්ගෙන් වෙන් කිරීම සහ Pre-mortem අභ්‍යාස මගින් මෙය බිඳ දැමිය හැක.'
+            },
+            {
+              id: 's3',
+              tag: 'SDT සහ අධි-සාධාරණීකරණය',
+              q: 'SwiftRoute ඉංජිනේරුවන් ගැටලු විසඳීමට ප්‍රිය කළද, පැයකට වරක් කුඩා මූල්‍ය ප්‍රසාද දීමනා සහ නිරීක්ෂණ එක් කළ පසු කැපවීම බිඳ වැටුණි. ඇයි?',
+              options: [
+                'ඉංජිනේරුවන්ට මූලික වැටුප් නොතිබුණි.',
+                'අධි-සාධාරණීකරණ ආචරණය — පාලනය කරන බාහිර ත්‍යාග අභ්‍යන්තර පෙළඹවීම බාහිරට මාරු කළේය.',
+                'පද්ධති 2 චින්තනය ඉතා වේගවත් විය.'
+              ],
+              correct: 1,
+              benchmark: 'නිර්මාණාත්මක කාර්යයන් සඳහා පාලනය කරන බාහිර ත්‍යාග යෙදීම SDT ස්වාධීනත්වය බිඳ දමා අධි-සාධාරණීකරණ ආචරණය ඇති කරයි. සාධාරණ මූලික වැටුප් සමඟ ස්වාධීනත්වය, නිපුණතාව සහ සම්බන්ධිතභාවය අවශ්‍ය වේ.'
+            },
+            {
+              id: 's4',
+              tag: 'සේවා ස්ථාන උපදේශනය',
+              q: '360° ඇගයීමකින් පසු "මම සම්පූර්ණයෙන්ම අසාර්ථකයි" යනුවෙන් සිතන කළමනාකරුවෙකුට උපදේශකයෙකු රොජර්ස් සහ එලිස් භාවිතා කළ යුතු නිවැරදි අනුපිළිවෙල කුමක්ද?',
+              options: [
+                'වහාම දත්ත පෙන්වා තර්ක කර, පසුව සහකම්පනය දක්වන්න.',
+                'පළමුව ආරක්ෂක බාධක අඩු කිරීමට රොජර්ස්ගේ සහකම්පනය සහ කොන්දේසි විරහිත සැලකීම ස්ථාපිත කර, පසුව සිදුවීම (A) විශ්වාසයෙන් (B) වෙන් කිරීමට එලිස්ගේ ABC යොදන්න.',
+                'කළමනාකරුගේ පීඩනය HR වෙත වාර්තා කරන්න.'
+              ],
+              correct: 1,
+              benchmark: 'ආරක්ෂක බාධක ඉහළ මට්ටමක පවතින විට ප්‍රජානන තර්කනයෙන් අරඹන්න එපා. (1) රොජර්ස්ගේ මූලික කොන්දේසි මගින් සුරක්ෂිතතාව ගොඩනඟා (2) එලිස්ගේ ABC ආකෘතියෙන් විනාශකාරී විශ්වාස වෙන් කරන්න.'
+            },
+            {
+              id: 's5',
+              tag: 'ත්‍රි-කාච ඒකාබද්ධ හැරවුම',
+              q: 'ප්‍රධාන විධායක නිමල් පෙරේරාට පළමු දින 30 තුළ ක්ෂණික මැදිහත්වීම් දෙකකට පමණක් අරමුදල් සැපයිය හැකි නම්, උපරිම බලපෑමක් ලබා දෙන යුගලය කුමක්ද?',
+              options: [
+                'සැමට පෙ.ව. 8:00 ජෛවමිතික නීති + පෝස්ටර් ව්‍යාපාරයක්.',
+                '(1) කොමිස් කපා හැරීම් ඉවත් කර ඒකාබද්ධ හරස්-විකුණුම් දිරිදීමනා දීම (චර්යාවාදී) + (2) යුගල සාම්ප්‍රදායික-තාක්ෂණික සේවාදායක කණ්ඩායම් දියත් කිරීම (ප්‍රජානන + මානවවාදී).',
+                'සියලු සාම්ප්‍රදායික කළමනාකරුවන් ඉවත් කිරීම.'
+              ],
+              correct: 1,
+              benchmark: 'ව්‍යුහාත්මක දඬුවම් (කොමිස් කපා හැරීම්) සහයෝගීතාව අවහිර කරන බැවින් චර්යාවාදී ප්‍රතිසංස්කරණය පළමුව සිදු විය යුතු අතර, ඩිජිටල් ස්වයං-කාර්යක්ෂමතාව සහ සම්බන්ධිතභාවය ගොඩනැගීමට යුගල කණ්ඩායම් වහාම දියත් කළ යුතුය.'
+            }
+          ]
+        }
+      }
+    };
+
+    function App() {
+      const [state, setState] = useState(() => {
+        try {
+          const saved = localStorage.getItem(STORAGE_KEY);
+          if (saved) {
+            return { ...DEFAULT_STATE, ...JSON.parse(saved) };
+          }
+        } catch (e) {}
+        return DEFAULT_STATE;
+      });
+      const [toast, setToast] = useState('');
+      const [aiLoading, setAiLoading] = useState(false);
+
+      useEffect(() => {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (e) {}
+      }, [state]);
+
+      const t = CONTENT[state.lang];
+      const isSi = state.lang === 'si';
+
+      const showToast = (msg) => {
+        setToast(msg);
+        setTimeout(() => setToast(''), 2800);
+      };
+
+      const resetProgress = () => {
+        try {
+          localStorage.removeItem(STORAGE_KEY);
+        } catch (e) {}
+        setState({ ...DEFAULT_STATE, lang: state.lang });
+        showToast(t.resetDone);
+      };
+
+      // Live KPI computation for Tab 2
+      const simKPIs = useMemo(() => {
+        let base = { crossSell: 4, retention: 73, safety: 36, revenue: 2 };
+        t.tab2.stages.forEach((stage, idx) => {
+          const chosenId = state.simChoices[idx];
+          if (chosenId) {
+            const opt = stage.options.find(o => o.id === chosenId);
+            if (opt) {
+              base.crossSell = Math.max(1, Math.min(35, base.crossSell + opt.delta.crossSell));
+              base.retention = Math.max(40, Math.min(99, base.retention + opt.delta.retention));
+              base.safety = Math.max(10, Math.min(98, base.safety + opt.delta.safety));
+              base.revenue = Math.max(-8, Math.min(24, base.revenue + opt.delta.revenue));
+            }
+          }
+        });
+        return base;
+      }, [state.simChoices, state.lang]);
+
+      // Calculator 1 score
+      const triScore = useMemo(() => {
+        const s = state.triLensSliders;
+        const raw = (s.contingencyAlignment * 0.24) + (s.cognitiveSelfEfficacy * 0.22) + (s.sdtAutonomy * 0.22) + (s.sdtRelatedness * 0.22) + ((100 - s.extrinsicControl) * 0.10);
+        const penalty = s.extrinsicControl > 70 && s.sdtAutonomy < 45 ? 12 : 0;
+        return Math.max(0, Math.min(100, Math.round(raw - penalty)));
+      }, [state.triLensSliders]);
+
+      // Calculator 2 score (Debiasing Readiness)
+      const debiasScore = useMemo(() => {
+        const b = state.biasSliders;
+        const exposure = (b.confirmationBias + b.anchoringBias + b.sunkCostRisk) / 3;
+        const score = Math.round((100 - exposure) * 0.65 + b.preMortemRigor * 0.35);
+        return Math.max(0, Math.min(100, score));
+      }, [state.biasSliders]);
+
+      // Practicum Completion Tracker
+      const completionStats = useMemo(() => {
+        const nodesDone = state.exploredNodes.length >= 4;
+        const simDone = Object.keys(state.simChoices).length >= 3;
+        const calcDone = triScore !== 37 || debiasScore !== 33;
+        const flowDone = state.workflowMode === 'digital';
+        const aiDone = state.aiGenerated && Object.values(state.aiChecklist).every(Boolean);
+        const execDone = Object.keys(state.challengeAnswers).length >= 3;
+        const items = [nodesDone, simDone, calcDone, flowDone, aiDone, execDone];
+        const count = items.filter(Boolean).length;
+        return { items, count, pct: Math.round((count / 6) * 100) };
+      }, [state, triScore, debiasScore]);
+
+      const handleNodeClick = (nodeKey) => {
+        setState(prev => ({
+          ...prev,
+          selectedNode: nodeKey,
+          exploredNodes: prev.exploredNodes.includes(nodeKey) ? prev.exploredNodes : [...prev.exploredNodes, nodeKey]
+        }));
+      };
+
+      const handleSimSelect = (stageIdx, optionId) => {
+        setState(prev => ({
+          ...prev,
+          simChoices: { ...prev.simChoices, [stageIdx]: optionId }
+        }));
+      };
+
+      const runAiSim = () => {
+        setAiLoading(true);
+        setTimeout(() => {
+          setAiLoading(false);
+          setState(prev => ({ ...prev, aiGenerated: true }));
+        }, 450);
+      };
+
+      const activeNode = t.tab1.nodes[state.selectedNode] || t.tab1.nodes.problem;
+      const activeTask = t.tab5.tasks[state.aiTaskIdx] || t.tab5.tasks[0];
+      const aiOutputText = activeTask.outputs[state.aiParams.tone === 'executive' ? 'executive' : 'balanced'];
+
+      return (
+        <div className={`min-h-screen flex flex-col ${isSi ? 'lang-si' : ''}`}>
+          {/* Toast Notification */}
+          {toast && (
+            <div className="fixed bottom-5 right-5 z-50 bg-emerald-600 text-white px-4 py-2.5 rounded-xl shadow-2xl border border-emerald-400/40 text-sm font-semibold no-print">
+              {toast}
+            </div>
+          )}
+
+          {/* Sticky Top Header */}
+          <header className="sticky top-0 z-40 bg-slate-950/85 backdrop-blur-md border-b border-slate-800/90 no-print">
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500/20 to-sky-500/20 border border-emerald-500/40 flex items-center justify-center shrink-0">
+                  <svg viewBox="0 0 36 36" className="w-6 h-6">
+                    <circle cx="18" cy="11" r="5" fill="#10B981" fillOpacity="0.85" />
+                    <circle cx="11" cy="23" r="5" fill="#38BDF8" fillOpacity="0.85" />
+                    <circle cx="25" cy="23" r="5" fill="#F59E0B" fillOpacity="0.85" />
+                    <path d="M18 11 L11 23 L25 23 Z" fill="none" stroke="#E2E8F0" strokeWidth="1.4" />
+                  </svg>
+                </div>
+                <div>
+                  <div className="flex items-center gap-2">
+                    <span className="text-[11px] font-bold tracking-wider uppercase px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+                      {t.headerBadge}
+                    </span>
+                    <span className="hidden sm:inline-block text-xs text-slate-400 font-medium">
+                      {completionStats.pct}% Lab Progress
+                    </span>
+                  </div>
+                  <h1 className="text-sm sm:text-base font-bold text-slate-100 mt-0.5">
+                    {t.moduleTitle}
+                  </h1>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2 flex-wrap">
+                {/* Language Pill Toggle */}
+                <div className="inline-flex rounded-xl bg-slate-900 border border-slate-700 p-0.5" role="group">
+                  <button
+                    type="button"
+                    onClick={() => setState(p => ({ ...p, lang: 'en' }))}
+                    className={`px-3 py-1.5 text-xs font-bold rounded-lg transition ${
+                      state.lang === 'en' ? 'bg-emerald-500 text-slate-950 shadow' : 'text-slate-300 hover:text-white'
+                    }`}
+                  >
+                    English
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setState(p => ({ ...p, lang: 'si' }))}
+                    className={`px-3 py-1.5 text-xs font-bold rounded-lg transition ${
+                      state.lang === 'si' ? 'bg-emerald-500 text-slate-950 shadow' : 'text-slate-300 hover:text-white'
+                    }`}
+                  >
+                    සිංහල
+                  </button>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => window.print()}
+                  className="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition"
+                >
+                  {t.printBtn}
+                </button>
+                <button
+                  type="button"
+                  onClick={resetProgress}
+                  className="px-3 py-1.5 rounded-xl text-xs font-semibold bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 border border-rose-500/30 transition"
+                >
+                  {t.resetBtn}
+                </button>
+              </div>
+            </div>
+          </header>
+
+          {/* Persistent Connected Case Brief Bar */}
+          <section className="bg-slate-900/75 backdrop-blur-md border-b border-slate-800 print-card">
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3">
+              <div className="flex items-center justify-between gap-3">
+                <div className="flex items-center gap-2.5">
+                  <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse shrink-0"></span>
+                  <h2 className="text-xs sm:text-sm font-bold text-emerald-300 uppercase tracking-wide print-text-dark">
+                    {t.caseBarTitle}
+                  </h2>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setState(p => ({ ...p, briefExpanded: !p.briefExpanded }))}
+                  className="text-xs font-semibold text-sky-400 hover:text-sky-300 underline-offset-2 hover:underline no-print"
+                >
+                  {state.briefExpanded ? t.caseBarToggleHide : t.caseBarToggleShow}
+                </button>
+              </div>
+
+              {state.briefExpanded && (
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-3 mt-3">
+                  <div className="bg-slate-950/70 border border-slate-800 rounded-xl p-3 print-card">
+                    <div className="text-[11px] font-bold uppercase text-sky-400 tracking-wider">{t.caseCompanyLabel}</div>
+                    <p className="text-xs text-slate-200 mt-1 leading-relaxed print-text-dark">{t.caseCompanyVal}</p>
+                  </div>
+                  <div className="bg-slate-950/70 border border-slate-800 rounded-xl p-3 print-card">
+                    <div className="text-[11px] font-bold uppercase text-amber-400 tracking-wider">{t.caseProblemLabel}</div>
+                    <p className="text-xs text-slate-200 mt-1 leading-relaxed print-text-dark">{t.caseProblemVal}</p>
+                  </div>
+                  <div className="bg-slate-950/70 border border-slate-800 rounded-xl p-3 print-card">
+                    <div className="text-[11px] font-bold uppercase text-emerald-400 tracking-wider">{t.caseMissionLabel}</div>
+                    <p className="text-xs text-slate-200 mt-1 leading-relaxed print-text-dark">{t.caseMissionVal}</p>
+                  </div>
+                </div>
+              )}
+            </div>
+          </section>
+
+          {/* Navigation Tabs */}
+          <nav className="bg-slate-950 border-b border-slate-800/80 no-print">
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 py-2.5 flex gap-2 overflow-x-auto">
+              {t.tabs.map((tab) => {
+                const active = state.activeTab === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => setState(p => ({ ...p, activeTab: tab.id }))}
+                    className={`px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition border ${
+                      active
+                        ? 'bg-gradient-to-r from-emerald-500/20 to-sky-500/20 text-white border-emerald-400/60 shadow-lg shadow-emerald-500/10'
+                        : 'bg-slate-900/70 text-slate-400 border-slate-800 hover:text-slate-200 hover:border-slate-700'
+                    }`}
+                  >
+                    {tab.full}
+                  </button>
+                );
+              })}
+            </div>
+          </nav>
+
+          {/* Main Workspace */}
+          <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6">
+            {/* TAB 1: CONNECTED CASE & THEORY MAP */}
+            {state.activeTab === 'map' && (
+              <div className="space-y-6">
+                <div className="flex flex-wrap items-end justify-between gap-4">
+                  <div>
+                    <h2 className="text-xl sm:text-2xl font-extrabold text-white">{t.tab1.title}</h2>
+                    <p className="text-sm text-slate-400 mt-1">{t.tab1.subtitle}</p>
+                  </div>
+                  <div className="text-xs font-bold px-3 py-1.5 rounded-full bg-slate-900 border border-slate-700 text-emerald-300">
+                    {t.tab1.labels.explored}: {state.exploredNodes.length} / 6
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                  {/* 2D/3D Isometric Interactive SVG Blueprint */}
+                  <div className="lg:col-span-7 bg-slate-900/75 backdrop-blur-md border border-slate-800 rounded-2xl p-4 sm:p-5 print-card">
+                    <svg viewBox="0 0 680 420" className="w-full h-auto select-none">
+                      <defs>
+                        <linearGradient id="gradEmerald" x1="0" y1="0" x2="1" y2="1">
+                          <stop offset="0%" stopColor="#10B981" stopOpacity="0.28" />
+                          <stop offset="100%" stopColor="#047857" stopOpacity="0.12" />
+                        </linearGradient>
+                        <linearGradient id="gradCyan" x1="0" y1="0" x2="1" y2="1">
+                          <stop offset="0%" stopColor="#38BDF8" stopOpacity="0.28" />
+                          <stop offset="100%" stopColor="#0369A1" stopOpacity="0.12" />
+                        </linearGradient>
+                        <linearGradient id="gradAmber" x1="0" y1="0" x2="1" y2="1">
+                          <stop offset="0%" stopColor="#F59E0B" stopOpacity="0.28" />
+                          <stop offset="100%" stopColor="#B45309" stopOpacity="0.12" />
+                        </linearGradient>
+                      </defs>
+
+                      {/* Background Grid */}
+                      <pattern id="smallGrid" width="24" height="24" patternUnits="userSpaceOnUse">
+                        <path d="M 24 0 L 0 0 0 24" fill="none" stroke="#1E293B" strokeWidth="0.7" />
+                      </pattern>
+                      <rect width="680" height="420" fill="url(#smallGrid)" rx="14" />
+
+                      {/* Animated Flow Connectors */}
+                      <path d="M 340 86 L 130 155" stroke="#F59E0B" strokeWidth="2.2" className="animate-flow" fill="none" />
+                      <path d="M 340 86 L 340 155" stroke="#38BDF8" strokeWidth="2.2" className="animate-flow" fill="none" />
+                      <path d="M 340 86 L 550 155" stroke="#10B981" strokeWidth="2.2" className="animate-flow" fill="none" />
+
+                      <path d="M 130 235 L 340 278" stroke="#F59E0B" strokeWidth="2.2" className="animate-flow" fill="none" />
+                      <path d="M 340 235 L 340 278" stroke="#38BDF8" strokeWidth="2.2" className="animate-flow" fill="none" />
+                      <path d="M 550 235 L 340 278" stroke="#10B981" strokeWidth="2.2" className="animate-flow" fill="none" />
+                      <path d="M 340 335 L 340 356" stroke="#10B981" strokeWidth="2.6" className="animate-flow" fill="none" />
+
+                      {/* Node 1: Real-Life Problem */}
+                      <g onClick={() => handleNodeClick('problem')} className="cursor-pointer">
+                        <rect x="190" y="20" width="300" height="66" rx="14" fill="url(#gradAmber)" stroke={state.selectedNode === 'problem' ? '#FBBF24' : '#D97706'} strokeWidth={state.selectedNode === 'problem' ? '3' : '1.5'} />
+                        <text x="340" y="44" textAnchor="middle" fill="#FDE68A" fontSize="11" fontWeight="700">REAL-LIFE PROBLEM</text>
+                        <text x="340" y="65" textAnchor="middle" fill="#FFFFFF" fontSize="13.5" fontWeight="800">ApexNova × SwiftRoute Deadlock</text>
+                      </g>
+
+                      {/* Lens 1: Behavioural */}
+                      <g onClick={() => handleNodeClick('behavioural')} className="cursor-pointer">
+                        <rect x="35" y="155" width="190" height="80" rx="14" fill="#0F172A" stroke={state.selectedNode === 'behavioural' ? '#38BDF8' : '#334155'} strokeWidth={state.selectedNode === 'behavioural' ? '3' : '1.5'} />
+                        <text x="130" y="180" textAnchor="middle" fill="#F59E0B" fontSize="10.5" fontWeight="700">LENS 1: BEHAVIOURAL</text>
+                        <text x="130" y="201" textAnchor="middle" fill="#F8FAFC" fontSize="13" fontWeight="800">Operant &amp; Schedules</text>
+                        <text x="130" y="220" textAnchor="middle" fill="#94A3B8" fontSize="10.5">Skinner • Bandura</text>
+                      </g>
+
+                      {/* Lens 2: Cognitive */}
+                      <g onClick={() => handleNodeClick('cognitive')} className="cursor-pointer">
+                        <rect x="245" y="155" width="190" height="80" rx="14" fill="#0F172A" stroke={state.selectedNode === 'cognitive' ? '#38BDF8' : '#334155'} strokeWidth={state.selectedNode === 'cognitive' ? '3' : '1.5'} />
+                        <text x="340" y="180" textAnchor="middle" fill="#38BDF8" fontSize="10.5" fontWeight="700">LENS 2: COGNITIVE</text>
+                        <text x="340" y="201" textAnchor="middle" fill="#F8FAFC" fontSize="13" fontWeight="800">ABC, Biases &amp; Efficacy</text>
+                        <text x="340" y="220" textAnchor="middle" fill="#94A3B8" fontSize="10.5">Ellis • Kahneman • Simon</text>
+                      </g>
+
+                      {/* Lens 3: Humanistic */}
+                      <g onClick={() => handleNodeClick('humanistic')} className="cursor-pointer">
+                        <rect x="455" y="155" width="190" height="80" rx="14" fill="#0F172A" stroke={state.selectedNode === 'humanistic' ? '#38BDF8' : '#334155'} strokeWidth={state.selectedNode === 'humanistic' ? '3' : '1.5'} />
+                        <text x="550" y="180" textAnchor="middle" fill="#10B981" fontSize="10.5" fontWeight="700">LENS 3: HUMANISTIC</text>
+                        <text x="550" y="201" textAnchor="middle" fill="#F8FAFC" fontSize="13" fontWeight="800">SDT &amp; Safety Charter</text>
+                        <text x="550" y="220" textAnchor="middle" fill="#94A3B8" fontSize="10.5">Deci &amp; Ryan • Rogers</text>
+                      </g>
+
+                      {/* Digitalization / AI Lever */}
+                      <g onClick={() => handleNodeClick('digital')} className="cursor-pointer">
+                        <rect x="165" y="278" width="350" height="58" rx="14" fill="url(#gradCyan)" stroke={state.selectedNode === 'digital' ? '#38BDF8' : '#0284C7'} strokeWidth={state.selectedNode === 'digital' ? '3' : '1.5'} />
+                        <text x="340" y="301" textAnchor="middle" fill="#7DD3FC" fontSize="10.5" fontWeight="700">DIGITALIZATION &amp; AI LEVER</text>
+                        <text x="340" y="322" textAnchor="middle" fill="#FFFFFF" fontSize="13" fontWeight="800">Joint CRM + AI Pitch Sim + Pre-Mortem</text>
+                      </g>
+
+                      {/* Measurable Impact */}
+                      <g onClick={() => handleNodeClick('impact')} className="cursor-pointer">
+                        <rect x="190" y="356" width="300" height="52" rx="14" fill="url(#gradEmerald)" stroke={state.selectedNode === 'impact' ? '#34D399' : '#059669'} strokeWidth={state.selectedNode === 'impact' ? '3' : '1.5'} />
+                        <text x="340" y="378" textAnchor="middle" fill="#6EE7B7" fontSize="10.5" fontWeight="700">MEASURABLE IMPACT</text>
+                        <text x="340" y="397" textAnchor="middle" fill="#FFFFFF" fontSize="13" fontWeight="800">+18% Revenue | &lt;10% Attrition</text>
+                      </g>
+                    </svg>
+                  </div>
+
+                  {/* Node Inspector Panel */}
+                  <div className="lg:col-span-5 bg-slate-900/75 backdrop-blur-md border border-slate-800 rounded-2xl p-5 space-y-4 print-card">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[11px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full bg-sky-500/15 text-sky-300 border border-sky-500/30">
+                        {activeNode.badge}
+                      </span>
+                      <span className="text-xs font-bold text-emerald-400">{activeNode.metric}</span>
+                    </div>
+                    <h3 className="text-lg font-extrabold text-white print-text-dark">{activeNode.title}</h3>
+
+                    <div className="bg-slate-950/70 border border-slate-800 rounded-xl p-3.5">
+                      <div className="text-xs font-bold text-emerald-400 uppercase tracking-wider">{t.tab1.labels.mechanism}</div>
+                      <p className="text-sm text-slate-200 mt-1.5 leading-relaxed print-text-dark">{activeNode.mechanism}</p>
+                    </div>
+
+                    <div className="bg-slate-950/70 border border-rose-500/25 rounded-xl p-3.5">
+                      <div className="text-xs font-bold text-rose-400 uppercase tracking-wider">{t.tab1.labels.mistake}</div>
+                      <p className="text-sm text-slate-200 mt-1.5 leading-relaxed print-text-dark">{activeNode.mistake}</p>
+                    </div>
+
+                    <div className="bg-emerald-950/30 border border-emerald-500/30 rounded-xl p-3.5">
+                      <div className="text-xs font-bold text-emerald-300 uppercase tracking-wider">{t.tab1.labels.rule}</div>
+                      <p className="text-sm text-emerald-100 mt-1.5 leading-relaxed print-text-dark">{activeNode.rule}</p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* TAB 2: LIVE REAL-WORLD DECISION SIMULATOR */}
+            {state.activeTab === 'sim' && (
+              <div className="space-y-6">
+                <div>
+                  <h2 className="text-xl sm:text-2xl font-extrabold text-white">{t.tab2.title}</h2>
+                  <p className="text-sm text-slate-400 mt-1">{t.tab2.subtitle}</p>
+                </div>
+
+                {/* Live Animated KPI Meters */}
+                <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                  {[
+                    { key: 'crossSell', label: t.tab2.kpis.crossSell, val: `${simKPIs.crossSell}%`, pct: (simKPIs.crossSell / 30) * 100, color: 'bg-emerald-500' },
+                    { key: 'retention', label: t.tab2.kpis.retention, val: `${simKPIs.retention}%`, pct: simKPIs.retention, color: 'bg-sky-500' },
+                    { key: 'safety', label: t.tab2.kpis.safety, val: `${simKPIs.safety}/100`, pct: simKPIs.safety, color: 'bg-indigo-400' },
+                    { key: 'revenue', label: t.tab2.kpis.revenue, val: `${simKPIs.revenue >= 0 ? '+' : ''}${simKPIs.revenue}%`, pct: Math.max(5, ((simKPIs.revenue + 10) / 34) * 100), color: 'bg-amber-400' }
+                  ].map(kpi => (
+                    <div key={kpi.key} className="bg-slate-900/75 border border-slate-800 rounded-2xl p-4 print-card">
+                      <div className="text-xs font-semibold text-slate-400">{kpi.label}</div>
+                      <div className="text-2xl font-extrabold text-white mt-1 print-text-dark">{kpi.val}</div>
+                      <div className="w-full h-2 bg-slate-800 rounded-full mt-2.5 overflow-hidden">
+                        <div className={`h-full ${kpi.color} transition-all duration-500`} style={{ width: `${Math.min(100, kpi.pct)}%` }}></div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                {/* 3 Progressive Decision Stages */}
+                <div className="space-y-5">
+                  {t.tab2.stages.map((stage, idx) => {
+                    const chosenId = state.simChoices[idx];
+                    const chosenOpt = stage.options.find(o => o.id === chosenId);
+                    return (
+                      <div key={idx} className="bg-slate-900/75 border border-slate-800 rounded-2xl p-5 space-y-4 print-card">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-xs font-bold uppercase tracking-wider px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+                            {stage.phase}
+                          </span>
+                          {chosenOpt && (
+                            <span className="text-xs font-bold text-sky-400">{chosenOpt.verdict}</span>
+                          )}
+                        </div>
+                        <p className="text-sm sm:text-base font-semibold text-white print-text-dark">{stage.prompt}</p>
+
+                        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                          {stage.options.map(opt => {
+                            const isSelected = chosenId === opt.id;
+                            return (
+                              <button
+                                key={opt.id}
+                                type="button"
+                                onClick={() => handleSimSelect(idx, opt.id)}
+                                className={`text-left p-3.5 rounded-xl border text-xs sm:text-sm transition ${
+                                  isSelected
+                                    ? 'bg-emerald-500/15 border-emerald-400 text-white shadow-lg shadow-emerald-500/10'
+                                    : 'bg-slate-950/70 border-slate-800 text-slate-300 hover:border-slate-600'
+                                }`}
+                              >
+                                <span className="font-bold uppercase text-emerald-400 mr-1.5">{opt.id.toUpperCase()}.</span>
+                                {opt.label}
+                              </button>
+                            );
+                          })}
+                        </div>
+
+                        {chosenOpt && (
+                          <div className="bg-slate-950/80 border border-sky-500/30 rounded-xl p-3.5">
+                            <div className="text-xs font-bold text-sky-300">{chosenOpt.verdict}</div>
+                            <p className="text-xs sm:text-sm text-slate-200 mt-1">{chosenOpt.feedback}</p>
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {/* TAB 3: DIAGNOSTIC & STRATEGY CALCULATOR */}
+            {state.activeTab === 'calc' && (
+              <div className="space-y-6">
+                <div>
+                  <h2 className="text-xl sm:text-2xl font-extrabold text-white">{t.tab3.title}</h2>
+                  <p className="text-sm text-slate-400 mt-1">{t.tab3.subtitle}</p>
+                </div>
+
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                  {/* Calculator 1 */}
+                  <div className="bg-slate-900/75 border border-slate-800 rounded-2xl p-5 space-y-5 print-card">
+                    <div className="flex items-start justify-between gap-3">
+                      <h3 className="text-base font-extrabold text-white print-text-dark">{t.tab3.calc1Title}</h3>
+                      <span className={`text-xs font-extrabold px-2.5 py-1 rounded-full border ${
+                        triScore >= 70 ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/40' :
+                        triScore >= 45 ? 'bg-amber-500/15 text-amber-300 border-amber-500/40' :
+                        'bg-rose-500/15 text-rose-300 border-rose-500/40'
+                      }`}>
+                        {triScore}/100
+                      </span>
+                    </div>
+
+                    <div className="space-y-3.5">
+                      {Object.keys(t.tab3.sliders1).map(key => (
+                        <div key={key}>
+                          <div className="flex justify-between text-xs font-semibold text-slate-300 mb-1">
+                            <span>{t.tab3.sliders1[key]}</span>
+                            <span className="text-emerald-400">{state.triLensSliders[key]}%</span>
+                          </div>
+                          <input
+                            type="range"
+                            min="0"
+                            max="100"
+                            value={state.triLensSliders[key]}
+                            onChange={(e) => setState(p => ({
+                              ...p,
+                              triLensSliders: { ...p.triLensSliders, [key]: Number(e.target.value) }
+                            }))}
+                            className="w-full h-2 bg-slate-800 rounded-lg cursor-pointer"
+                          />
+                        </div>
+                      ))}
+                    </div>
+
+                    <div className={`rounded-xl p-4 border ${
+                      triScore >= 70 ? 'bg-emerald-950/30 border-emerald-500/40' :
+                      triScore >= 45 ? 'bg-amber-950/30 border-amber-500/40' :
+                      'bg-rose-950/30 border-rose-500/40'
+                    }`}>
+                      <div className="text-xs font-extrabold uppercase tracking-wider text-white">
+                        {triScore >= 70 ? t.tab3.statusHealthy : triScore >= 45 ? t.tab3.statusWarning : t.tab3.statusCritical}
+                      </div>
+                      <p className="text-xs text-slate-200 mt-1.5 leading-relaxed">
+                        {triScore >= 70
+                          ? (isSi ? 'ත්‍රි-කාච සමතුලිතතාව ශක්තිමත්ය. විචල්‍ය-අනුපාත ඇගයීම් සහ රහස්‍ය උපදේශන ප්‍රඥප්ති පවත්වා ගන්න.' : 'Strong Tri-Lens alignment. Maintain Variable-Ratio milestone recognition and confidential psychological safety charters.')
+                          : triScore >= 45
+                          ? (isSi ? 'මධ්‍යස්ථ ඝට්ටනයක් පවතී. කොමිස් කපා හැරීම් ඉවත් කර යුගල ප්‍රගුණ කණ්ඩායම් හරහා ස්වයං-කාර්යක්ෂමතාව වර්ධනය කරන්න.' : 'Moderate friction detected. Remove punitive KPI clawbacks and deploy paired mastery teams to lift Self-Efficacy.')
+                          : (isSi ? 'අධි-සාධාරණීකරණ සහ ඉවත්වීමේ අවදානම ඉහළයි! වහාම ක්ෂුද්‍ර-පාලනය නවතා ව්‍යුහාත්මක ද්වි-ක්‍රියාකාරීත්වය ක්‍රියාත්මක කරන්න.' : 'High Overjustification & attrition risk! Halt biometric/hourly micro-surveillance immediately and enforce Structural Ambidexterity.')}
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* Calculator 2 */}
+                  <div className="bg-slate-900/75 border border-slate-800 rounded-2xl p-5 space-y-5 print-card">
+                    <div className="flex items-start justify-between gap-3">
+                      <h3 className="text-base font-extrabold text-white print-text-dark">{t.tab3.calc2Title}</h3>
+                      <span className={`text-xs font-extrabold px-2.5 py-1 rounded-full border ${
+                        debiasScore >= 70 ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/40' :
+                        debiasScore >= 45 ? 'bg-amber-500/15 text-amber-300 border-amber-500/40' :
+                        'bg-rose-500/15 text-rose-300 border-rose-500/40'
+                      }`}>
+                        {debiasScore}/100
+                      </span>
+                    </div>
+
+                    <div className="space-y-3.5">
+                      {Object.keys(t.tab3.sliders2).map(key => (
+                        <div key={key}>
+                          <div className="flex justify-between text-xs font-semibold text-slate-300 mb-1">
+                            <span>{t.tab3.sliders2[key]}</span>
+                            <span className="text-sky-400">{state.biasSliders[key]}%</span>
+                          </div>
+                          <input
+                            type="range"
+                            min="0"
+                            max="100"
+                            value={state.biasSliders[key]}
+                            onChange={(e) => setState(p => ({
+                              ...p,
+                              biasSliders: { ...p.biasSliders, [key]: Number(e.target.value) }
+                            }))}
+                            className="w-full h-2 bg-slate-800 rounded-lg cursor-pointer"
+                          />
+                        </div>
+                      ))}
+                    </div>
+
+                    <div className={`rounded-xl p-4 border ${
+                      debiasScore >= 70 ? 'bg-emerald-950/30 border-emerald-500/40' :
+                      debiasScore >= 45 ? 'bg-amber-950/30 border-amber-500/40' :
+                      'bg-rose-950/30 border-rose-500/40'
+                    }`}>
+                      <div className="text-xs font-extrabold uppercase tracking-wider text-white">
+                        {debiasScore >= 70 ? t.tab3.statusHealthy : debiasScore >= 45 ? t.tab3.statusWarning : t.tab3.statusCritical}
+                      </div>
+                      <p className="text-xs text-slate-200 mt-1.5 leading-relaxed">
+                        {debiasScore >= 70
+                          ? (isSi ? 'පද්ධති 2 පාලනය සක්‍රියයි. මූලික අනුපාත සැසඳීම් සහ නිර්නාමික අවදානම් ලකුණු කිරීම දිගටම පවත්වා ගන්න.' : 'System-2 governance is active. Continue base-rate benchmarking and anonymous risk-scoring anchors.')
+                          : debiasScore >= 45
+                          ? (isSi ? 'නැංගුරම් සහ තහවුරු කිරීමේ පක්ෂග්‍රාහීත්වය මධ්‍යස්ථ මට්ටමක ඇත. ව්‍යාපෘති ආරම්භකයින් ඇගයීම්කරුවන්ගෙන් වෙන් කරන්න.' : 'Moderate Anchoring & Confirmation Bias exposure. Separate project champions from capital-gate evaluators.')
+                          : (isSi ? 'අධික පද්ධති 1 අවදානම! තෙවන කාර්තු අරමුදල් මුදා හැරීමට පෙර අනිවාර්ය Pre-Mortem සහ Red-Teaming අභ්‍යාස ක්‍රියාත්මක කරන්න.' : 'Severe System-1 exposure! Mandate Pre-mortem exercises and Red-teaming before releasing Q3 capital.')}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* TAB 4: LEGACY VS DIGITALIZED SYSTEM VISUALIZER */}
+            {state.activeTab === 'flow' && (
+              <div className="space-y-6">
+                <div className="flex flex-wrap items-center justify-between gap-4">
+                  <div>
+                    <h2 className="text-xl sm:text-2xl font-extrabold text-white">{t.tab4.title}</h2>
+                    <p className="text-sm text-slate-400 mt-1">{t.tab4.subtitle}</p>
+                  </div>
+                  <div className="inline-flex rounded-xl bg-slate-900 border border-slate-700 p-1">
+                    <button
+                      type="button"
+                      onClick={() => setState(p => ({ ...p, workflowMode: 'legacy' }))}
+                      className={`px-3.5 py-1.5 text-xs font-bold rounded-lg transition ${
+                        state.workflowMode === 'legacy' ? 'bg-rose-500 text-white' : 'text-slate-300 hover:text-white'
+                      }`}
+                    >
+                      {t.tab4.legacyBtn}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setState(p => ({ ...p, workflowMode: 'digital' }))}
+                      className={`px-3.5 py-1.5 text-xs font-bold rounded-lg transition ${
+                        state.workflowMode === 'digital' ? 'bg-emerald-500 text-slate-950' : 'text-slate-300 hover:text-white'
+                      }`}
+                    >
+                      {t.tab4.digitalBtn}
+                    </button>
+                  </div>
+                </div>
+
+                {/* Comparison Metrics */}
+                <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                  {Object.keys(t.tab4.metricLabels).map(key => {
+                    const isDigital = state.workflowMode === 'digital';
+                    return (
+                      <div key={key} className={`rounded-2xl p-4 border transition-all duration-300 print-card ${
+                        isDigital ? 'bg-emerald-950/25 border-emerald-500/40' : 'bg-rose-950/20 border-rose-500/30'
+                      }`}>
+                        <div className="text-xs font-semibold text-slate-400">{t.tab4.metricLabels[key]}</div>
+                        <div className={`text-2xl font-extrabold mt-1 ${isDigital ? 'text-emerald-300' : 'text-rose-300'}`}>
+                          {t.tab4.metrics[state.workflowMode][key]}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                {/* Animated Process Nodes */}
+                <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+                  {(state.workflowMode === 'digital' ? t.tab4.nodesDigital : t.tab4.nodesLegacy).map((node, idx) => {
+                    const isDigital = state.workflowMode === 'digital';
+                    return (
+                      <div key={idx} className={`rounded-2xl p-4 border flex flex-col justify-between transition-all duration-300 print-card ${
+                        isDigital ? 'bg-slate-900/80 border-sky-500/40 shadow-lg shadow-sky-500/5' : 'bg-slate-900/80 border-rose-500/30'
+                      }`}>
+                        <div>
+                          <div className="flex items-center justify-between">
+                            <span className={`text-xs font-extrabold px-2 py-0.5 rounded-md ${
+                              isDigital ? 'bg-emerald-500/20 text-emerald-300' : 'bg-rose-500/20 text-rose-300'
+                            }`}>
+                              {node.step}
+                            </span>
+                            <span className="text-[10px] font-bold uppercase text-slate-400">{node.tag}</span>
+                          </div>
+                          <h3 className="text-sm font-bold text-white mt-3 print-text-dark">{node.title}</h3>
+                          <p className="text-xs text-slate-300 mt-1.5 leading-relaxed print-text-dark">{node.desc}</p>
+                        </div>
+                        <div className="mt-4 pt-2 border-t border-slate-800 flex items-center justify-between text-[11px] font-semibold">
+                          <span className={isDigital ? 'text-sky-400' : 'text-rose-400'}>
+                            {isDigital ? '● Flow Optimized' : '▲ Bottleneck Active'}
+                          </span>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {/* TAB 5: REAL-WORLD AI WORKPLACE AUGMENTATION LAB */}
+            {state.activeTab === 'ai' && (
+              <div className="space-y-6">
+                <div>
+                  <h2 className="text-xl sm:text-2xl font-extrabold text-white">{t.tab5.title}</h2>
+                  <p className="text-sm text-slate-400 mt-1">{t.tab5.subtitle}</p>
+                </div>
+
+                {/* Before vs After AI Comparison */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="bg-slate-900/75 border border-rose-500/30 rounded-2xl p-5 print-card">
+                    <div className="text-xs font-extrabold uppercase tracking-wider text-rose-400">{t.tab5.beforeTitle}</div>
+                    <ul className="mt-3 space-y-2 text-xs sm:text-sm text-slate-300 list-disc list-inside">
+                      {t.tab5.beforePoints.map((pt, i) => <li key={i}>{pt}</li>)}
+                    </ul>
+                  </div>
+                  <div className="bg-slate-900/75 border border-emerald-500/40 rounded-2xl p-5 print-card">
+                    <div className="text-xs font-extrabold uppercase tracking-wider text-emerald-400">{t.tab5.afterTitle}</div>
+                    <ul className="mt-3 space-y-2 text-xs sm:text-sm text-slate-200 list-disc list-inside">
+                      {t.tab5.afterPoints.map((pt, i) => <li key={i}>{pt}</li>)}
+                    </ul>
+                  </div>
+                </div>
+
+                {/* Interactive AI Sandbox */}
+                <div className="bg-slate-900/75 border border-slate-800 rounded-2xl p-5 space-y-5 print-card">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <h3 className="text-base font-extrabold text-sky-300">{t.tab5.sandboxTitle}</h3>
+                    <button
+                      type="button"
+                      onClick={runAiSim}
+                      className="px-4 py-2 rounded-xl text-xs font-bold bg-gradient-to-r from-emerald-500 to-sky-500 text-slate-950 hover:opacity-95 transition shadow-lg shadow-emerald-500/20"
+                    >
+                      {aiLoading ? t.tab5.runningText : t.tab5.runBtn}
+                    </button>
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div>
+                      <label className="block text-xs font-bold text-slate-400 mb-1.5">{t.tab5.taskLabel}</label>
+                      <select
+                        value={state.aiTaskIdx}
+                        onChange={(e) => setState(p => ({ ...p, aiTaskIdx: Number(e.target.value), aiGenerated: false }))}
+                        className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white"
+                      >
+                        {t.tab5.tasks.map((task, idx) => (
+                          <option key={task.id} value={idx}>{task.name}</option>
+                        ))}
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block text-xs font-bold text-slate-400 mb-1.5">{t.tab5.toneLabel}</label>
+                      <select
+                        value={state.aiParams.tone}
+                        onChange={(e) => setState(p => ({ ...p, aiParams: { ...p.aiParams, tone: e.target.value } }))}
+                        className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white"
+                      >
+                        <option value="balanced">Tri-Lens Balanced (Coaching + KPI)</option>
+                        <option value="executive">Executive Board Brief (Concise)</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block text-xs font-bold text-slate-400 mb-1.5">{t.tab5.contextLabel}</label>
+                      <div className="bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-emerald-300 font-semibold">
+                        ApexNova × SwiftRoute (Colombo)
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="bg-slate-950/90 border border-slate-800 rounded-xl p-4">
+                    <div className="text-[11px] font-bold uppercase text-sky-400 mb-1.5">AI Prompt</div>
+                    <p className="text-xs text-slate-300 font-mono">{activeTask.promptTemplate}</p>
+                  </div>
+
+                  {state.aiGenerated && (
+                    <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+                      <div className="lg:col-span-7 bg-slate-950 border border-emerald-500/35 rounded-xl p-4">
+                        <div className="text-[11px] font-bold uppercase text-emerald-400 mb-2">Simulated AI Output</div>
+                        <pre className="whitespace-pre-wrap text-xs sm:text-sm text-slate-100 font-sans leading-relaxed">{aiOutputText}</pre>
+                      </div>
+                      <div className="lg:col-span-5 bg-slate-950 border border-amber-500/35 rounded-xl p-4 space-y-2.5">
+                        <div className="text-xs font-extrabold uppercase text-amber-300">{t.tab5.auditTitle}</div>
+                        {Object.keys(t.tab5.auditItems).map(key => (
+                          <label key={key} className="flex items-start gap-2.5 text-xs text-slate-200 cursor-pointer">
+                            <input
+                              type="checkbox"
+                              checked={Boolean(state.aiChecklist[key])}
+                              onChange={(e) => setState(p => ({
+                                ...p,
+                                aiChecklist: { ...p.aiChecklist, [key]: e.target.checked }
+                              }))}
+                              className="mt-0.5 rounded border-slate-600 text-emerald-500"
+                            />
+                            <span>{t.tab5.auditItems[key]}</span>
+                          </label>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {/* TAB 6: EXECUTIVE READINESS & IMPACT TRACKER */}
+            {state.activeTab === 'exec' && (
+              <div className="space-y-6">
+                <div className="flex flex-wrap items-center justify-between gap-4">
+                  <div>
+                    <h2 className="text-xl sm:text-2xl font-extrabold text-white">{t.tab6.title}</h2>
+                    <p className="text-sm text-slate-400 mt-1">{t.tab6.subtitle}</p>
+                  </div>
+                  <div className="bg-slate-900 border border-emerald-500/40 rounded-2xl px-4 py-2.5 flex items-center gap-3">
+                    <span className="text-xs font-bold text-slate-300">{t.tab6.progressTitle}:</span>
+                    <span className="text-lg font-extrabold text-emerald-400">{completionStats.count}/6 ({completionStats.pct}%)</span>
+                  </div>
+                </div>
+
+                {/* 5 Scenario Challenge Cards */}
+                <div className="space-y-4">
+                  {t.tab6.scenarios.map((sc, idx) => {
+                    const selected = state.challengeAnswers[sc.id];
+                    const revealed = Boolean(state.challengeRevealed[sc.id]);
+                    return (
+                      <div key={sc.id} className="bg-slate-900/75 border border-slate-800 rounded-2xl p-5 space-y-3.5 print-card">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-sky-500/15 text-sky-300 border border-sky-500/30">
+                            {sc.tag}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => setState(p => ({
+                              ...p,
+                              challengeRevealed: { ...p.challengeRevealed, [sc.id]: !revealed }
+                            }))}
+                            className="text-xs font-bold text-emerald-400 hover:text-emerald-300"
+                          >
+                            {revealed ? t.tab6.hideBtn : t.tab6.revealBtn}
+                          </button>
+                        </div>
+                        <p className="text-sm font-bold text-white print-text-dark">{idx + 1}. {sc.q}</p>
+
+                        <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5">
+                          {sc.options.map((opt, oIdx) => {
+                            const isPick = selected === oIdx;
+                            const isRight = sc.correct === oIdx;
+                            return (
+                              <button
+                                key={oIdx}
+                                type="button"
+                                onClick={() => setState(p => ({
+                                  ...p,
+                                  challengeAnswers: { ...p.challengeAnswers, [sc.id]: oIdx },
+                                  challengeRevealed: { ...p.challengeRevealed, [sc.id]: true }
+                                }))}
+                                className={`text-left p-3 rounded-xl border text-xs transition ${
+                                  revealed && isRight
+                                    ? 'bg-emerald-500/20 border-emerald-400 text-emerald-100'
+                                    : isPick && revealed && !isRight
+                                    ? 'bg-rose-500/20 border-rose-400 text-rose-100'
+                                    : isPick
+                                    ? 'bg-sky-500/20 border-sky-400 text-white'
+                                    : 'bg-slate-950/70 border-slate-800 text-slate-300 hover:border-slate-600'
+                                }`}
+                              >
+                                {opt}
+                              </button>
+                            );
+                          })}
+                        </div>
+
+                        {revealed && (
+                          <div className="bg-emerald-950/30 border border-emerald-500/35 rounded-xl p-3.5">
+                            <div className="text-xs font-extrabold text-emerald-300">{t.tab6.benchmarkLabel}</div>
+                            <p className="text-xs sm:text-sm text-slate-200 mt-1">{sc.benchmark}</p>
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+          </main>
+
+          {/* Footer */}
+          <footer className="border-t border-slate-800/80 bg-slate-950 py-3 px-4 text-center text-xs text-slate-500">
+            OBISL Campus | CPCS-M03 Psychological Theories for Business Industry | Concept by Michael Ranuka Gamage
+          </footer>
+        </div>
+      );
+    }
+
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<App />);
+  </script>
+</body>
+</html>
